@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nothing leaves the page. The one exception is the optional background map, off by default. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://tile.openstreetmap.org data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Visor de datos de Renault (no oficial)</title>
+<style>
+:root{--bg:#f5f5f4;--card:#fff;--ink:#191919;--mut:#666;--line:#e6e6e3;--ev:#257de0;--ice:#f47230;--sel:#eaf2fc;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f0f0f;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--line:#2e2e2e;--ev:#338ced;--ice:#e76624;--sel:#172638}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:16px 24px 0;max-width:1280px;margin:auto}
+h1{font-size:20px;margin:0;margin-right:auto}
+h2{font-size:14px;margin:0 0 12px}
+main{padding:16px 24px 48px;max-width:1280px;margin:auto;display:grid;gap:16px}
+button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button{cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile b{display:block;white-space:nowrap;font-size:24px;font-weight:600;letter-spacing:-.02em}
+.tile span,.mut{color:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.split{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.split{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+.list{max-height:78vh;overflow:auto;padding:8px}
+.item{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px}
+.item[aria-current=true]{background:var(--sel)}
+.item small{display:block;color:var(--mut)}
+.group{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:12px 10px 4px}
+.stack{display:flex;gap:2px;height:8px;margin-top:5px}
+.stack i{border-radius:4px;min-width:0}
+.ev{background:var(--ev)}.ice{background:var(--ice)}
+.legend{display:flex;gap:16px;color:var(--mut);margin-bottom:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:190px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;text-align:center}
+.bar i{display:block;border-radius:4px 4px 0 0;max-width:48px;width:100%;margin:0 auto}
+.bar i+i{border-radius:0}
+.bar small{color:var(--mut);white-space:nowrap}
+.row{display:grid;grid-template-columns:90px 1fr 120px;gap:10px;align-items:center;margin:8px 0}
+.row .stack{height:14px;margin:0}
+canvas{display:block;width:100%;touch-action:none}
+.chart{position:relative;margin-top:6px}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;display:none;z-index:2}
+.map{position:relative}
+.map canvas{border-radius:10px;background:var(--bg);cursor:grab}
+.mapbar{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.attr a{color:inherit}
+.attr{position:absolute;right:8px;bottom:6px;font-size:10px;color:#444;background:#fffc;padding:0 4px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+details{border-bottom:1px solid var(--line);padding:7px 0}
+summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.scroll{max-height:300px;overflow:auto}
+.banner{font-size:18px}
+.banner p{font-size:14px;margin:6px 0 0}
+.warn{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.warn details{grid-column:1/-1;border:0}
+.state{display:inline-flex;gap:8px;align-items:center}
+.state b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px;flex:none}
+.good b{background:#0a7d33}.bad b{background:#c4261d}
+.drop{display:grid;gap:8px;justify-items:center;text-align:center;padding:48px 16px;border:2px dashed var(--line);cursor:pointer;font-size:16px}
+.privacy{border:2px solid #0a7d33}
+.privacy h2{font-size:18px}
+.privacy ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.privacy p{margin:10px 0 0;font-size:12px}
+.badge{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;background:var(--card)}
+footer{text-align:center;padding:0 16px 24px;font-size:12px}
+.dates{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+td.v{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+</style>
+</head>
+<body>
+<header><h1>Tus datos de Renault</h1><span id="badge" class="badge">🔒 Todo en tu dispositivo</span><nav id="nav"></nav></header>
+<main id="main">
+  <section class="card privacy">
+    <h2>🔒 Todo se procesa en tu dispositivo. Nadie recibe tus datos.</h2>
+    <ul>
+      <li><b>Tus ficheros no se suben a ningún sitio.</b> Los lee y los dibuja tu propio navegador. No hay servidor que los reciba.</li>
+      <li><b>Sin cuentas, cookies, analítica ni publicidad.</b> Ni quien ha hecho esta web puede saber qué contienen.</li>
+      <li><b>No se guarda nada.</b> Al recargar o cerrar la pestaña, los datos desaparecen.</li>
+      <li><b>Puedes comprobarlo:</b> carga la página, desconecta internet y suelta el zip. Funciona igual.</li>
+    </ul>
+    <p class="mut">Una única excepción, apagada y solo si la activas: el «Mapa de fondo» descarga las calles de OpenStreetMap, que entonces ve tu dirección IP, qué zonas del mapa miras y la dirección de esta web.
+      Y, como en cualquier web, el servidor que aloja la página puede saber que la has visitado, pero no qué ficheros abres.</p>
+  </section>
+  <label class="card drop" id="drop">
+    <strong>Suelta aquí el zip de tu export de Renault</strong>
+    <span class="mut">o pulsa para elegirlo. También valen los ficheros .json sueltos.</span>
+    <input type="file" id="file" accept=".zip,.json" multiple>
+    <span id="status" role="status"></span>
+  </label>
+</main>
+<footer class="mut">Proyecto personal, no oficial y sin relación con Renault.</footer>
+<script>
+"use strict";
+const ABOUT = {
+  engineRpm: "Revoluciones del motor térmico", speedValue: "Velocidad del coche", brakePressure: "Presión hidráulica del freno",
+  vehicleSteeringAngle: "Ángulo del volante: positivo a la izquierda, negativo a la derecha", gearBoxAutoLeverPosition: "Posición de la palanca del cambio",
+  gearBoxManualRearGearEngaged: "Estado de la marcha atrás", statusBrakeParking: "Estado del freno de estacionamiento",
+  locationLatitude: "Latitud", locationLongitude: "Longitud", locationHeading: "Rumbo", locationValidity: "Validez de la posición",
+  locationSource: "Origen de la posición", vehicleLocationGnssTimestamp: "Hora del GPS",
+  statusDistanceTotalizer: "Cuentakilómetros", tripDistance: "Distancia del trayecto", durationTrip: "Duración del trayecto en segundos",
+  averageTripSpeedKmh: "Velocidad media del trayecto", distanceTripUnit: "Unidad de distancia",
+  externalTempValue: "Temperatura exterior", avgExternalTemp: "Temperatura exterior media", minExternalTemp: "Temperatura exterior mínima",
+  maxExternalTemp: "Temperatura exterior máxima", hvacTemperatureCabinCurrentValue: "Temperatura del habitáculo",
+  oilLevel: "Nivel de aceite (código del coche)", oilPressureWarning: "Aviso de presión de aceite baja",
+  engineWaterTempWarning: "Aviso de temperatura del agua del motor", dieselFilterWaterDetection: "Agua en el filtro de gasóleo",
+  statusScrUreaLevel: "Nivel de urea (AdBlue)", engineOilDrainingRange: "Kilómetros hasta el cambio de aceite",
+  maintenanceOverhaulMilageMinimum: "Kilómetros mínimos hasta la próxima revisión",
+  durationBrakePressed: "Segundos con el freno pisado", brakePedalDurationOver50Percent: "Segundos frenando por encima del 50 %",
+  brakePedalDurationOver75Percent: "Segundos frenando por encima del 75 %", maxPressureBrakePedalPressed: "Presión de frenada máxima",
+  nbPressuresOnBrake: "Veces que se ha pisado el freno", nbPressuresOnBrake75: "Frenadas por encima del 75 %",
+  seatBeltFirstRowDriver: "Cinturón del conductor", seatBeltFirstRowPassenger: "Cinturón del acompañante",
+  seatBeltSecondRowLeft: "Cinturón trasero izquierdo", seatBeltSecondRowCenter: "Cinturón trasero central", seatBeltSecondRowRight: "Cinturón trasero derecho",
+  statusDoorFrontLeft: "Puerta delantera izquierda", statusDoorFrontRight: "Puerta delantera derecha",
+  statusDoorRearLeft: "Puerta trasera izquierda", statusDoorRearRight: "Puerta trasera derecha",
+  statusDoorTailGate: "Portón del maletero", statusDoorEngineHood: "Capó"};
+function about(key) {
+  let m;
+  if ((m = /^durationSpeedBetween(\d+)And(\d+)$/.exec(key))) return `Segundos entre ${m[1]} y ${m[2]} km/h`;
+  if (key === "durationSpeed0") return "Segundos parado";
+  if (/^durationHVbatteryTemperature/.test(key)) return "Segundos con la batería de alta tensión en un rango de temperatura (el rango va en el nombre)";
+  return ABOUT[key] || "Sin descripción";
+}
+const CATS = {confort:"Confort",driving:"Conducción","engine-battery":"Motor y batería","extended-driving":"Conducción ampliada",
+  "extended-location":"Ubicación ampliada","extended-seats-and-openings":"Puertas y cinturones",location:"Ubicación",
+  "seats-and-openings":"Avisos y mantenimiento",trip:"Trayecto","vehicle-state-and-warning":"Estado del vehículo"};
+const $ = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k.startsWith("on") ? e.addEventListener(k.slice(2), v) : k === "class" ? e.className = v : e.setAttribute(k, v);
+  e.append(...kids.flat().filter(k => k != null && k !== false));
+  return e;
+};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (n, d = 0) => n == null || !isFinite(n) ? "–" : n.toLocaleString("es-ES", {maximumFractionDigits: d, minimumFractionDigits: d});
+const day = t => new Date(t * 1000).toLocaleDateString("es-ES", {weekday: "short", day: "numeric", month: "short"});
+const clock = (t, s) => new Date(t * 1000).toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit", second: s ? "2-digit" : undefined});
+const mins = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.round(s / 60)} min`;
+const sum = a => a.reduce((x, y) => x + y, 0);
+const list = v => typeof v === "string" && v.startsWith("[") ? JSON.parse(v) : [v];
+const ts = r => Date.parse(r.vehicleCollectionTime) / 1000;
+const step = trg => +(/Periodic(\d+)Second/.exec(trg || "") || [0, 0])[1];
+
+function app(D) {
+/* One sample per value, sorted by time. A batch is stamped with the time of its last sample. */
+const cache = {};
+function series(cat, key) {
+  return cache[cat + key] ||= (D[cat] || []).filter(r => key in r).flatMap(r => {
+    const a = list(r[key]), s = step(r.triggerOrContext), t = ts(r);
+    return a.map((v, i) => [t - (a.length - 1 - i) * s, v === "" || isNaN(v) ? v : +v, r.triggerOrContext]);
+  }).sort((a, b) => a[0] - b[0]);
+}
+const periodic = (cat, key) => series(cat, key).filter(x => step(x[2]));
+function lower(a, t) { let l = 0, h = a.length; while (l < h) { const m = l + h >> 1; a[m][0] < t ? l = m + 1 : h = m; } return l; }
+const between = (a, from, to) => a.slice(lower(a, from), lower(a, to + 1e-3));
+function near(a, t, max = 2) {
+  const i = lower(a, t), c = [a[i - 1], a[i]].filter(x => x && Math.abs(x[0] - t) <= max);
+  return c.length ? c.reduce((p, q) => Math.abs(p[0] - t) <= Math.abs(q[0] - t) ? p : q)[1] : null;
+}
+
+/* Trips, from the car's own end-of-journey summaries. */
+const rpm = periodic("extended-driving", "engineRpm"), speed = periodic("extended-driving", "speedValue");
+const lat = periodic("extended-location", "locationLatitude"), lon = periodic("extended-location", "locationLongitude");
+const odo = series("trip", "statusDistanceTotalizer");
+const ctx = {};
+for (const r of D.trip || []) if (r.triggerOrContext === "trgContextJourney") Object.assign(ctx[ts(r)] ||= {}, r);
+const trips = Object.keys(ctx).map(Number).sort((a, b) => a - b).map(end => {
+  const c = ctx[end], dur = +c.durationTrip || 0, start = end - dur, from = start - 5, to = end + 5;
+  const t = {start, end, dur, km: +c.tripDistance || 0, avg: +c.averageTripSpeedKmh || 0, temp: +c.avgExternalTemp,
+    speed: between(speed, from, to), rpm: between(rpm, from, to), evKm: 0, seenKm: 0, evS: 0, moveS: 0, bands: [[0,0],[0,0],[0,0],[0,0]]};
+  t.max = Math.max(0, ...t.speed.map(x => x[1]));
+  for (const [at, v] of t.speed) {
+    const r = near(rpm, at);
+    if (!(v > 0) || r == null) continue;
+    const km = v * 3 / 3600, ev = r === 0, b = t.bands[v < 30 ? 0 : v < 60 ? 1 : v < 90 ? 2 : 3];
+    t.seenKm += km; t.moveS += 3; b[1] += km;
+    if (ev) { t.evKm += km; t.evS += 3; b[0] += km; }
+  }
+  t.path = between(lat, from, to).map(([at, la]) => {
+    const lo = near(lon, at), r = near(rpm, at);
+    return la && lo ? {t: at, lat: la, lon: lo, ev: r === 0} : null;
+  }).filter(Boolean);
+  const o = between(odo, start - 30, to);
+  t.odo = o.length ? o[o.length - 1][1] : null;
+  return t;
+});
+const real = trips.filter(t => t.km >= 0.1);
+const share = t => t.seenKm ? t.evKm / t.seenKm * 100 : null;
+const evBar = t => share(t) == null ? null : $("div", {class: "stack"},
+  $("i", {class: "ev", style: `flex:${t.evKm}`}), $("i", {class: "ice", style: `flex:${t.seenKm - t.evKm}`}));
+const legend = () => $("div", {class: "legend"},
+  $("span", {}, $("i", {class: "ev"}), "Motor térmico parado"), $("span", {}, $("i", {class: "ice"}), "Motor térmico en marcha"));
+
+/* ---- Map: Web Mercator on a canvas; background tiles only if asked for. ---- */
+const tiles = new Map();
+let background = false, agreed = false;
+function mapView(paths, height, onReady) {
+  const canvas = $("canvas", {style: `height:${height}px`}), attr = $("div", {class: "attr"}, $("a", {href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noopener"}, "© OpenStreetMap contributors"));
+  const merc = p => [(p.lon + 180) / 360, (1 - Math.asinh(Math.tan(p.lat * Math.PI / 180)) / Math.PI) / 2];
+  const lines = paths.map(path => path.map(p => ({...p, m: merc(p)}))).filter(l => l.length);
+  const all = lines.flat();
+  let cx, cy, z, marker = null;
+  const fit = () => {
+    if (!all.length) return;
+    const xs = all.map(p => p.m[0]), ys = all.map(p => p.m[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    z = Math.min(17, Math.log2(Math.min((canvas.clientWidth - 60) / Math.max(x1 - x0, 1e-7), (height - 60) / Math.max(y1 - y0, 1e-7)) / 256));
+  };
+  function draw() {
+    const w = canvas.clientWidth, h = height, k = devicePixelRatio || 1;
+    if (!w) return;
+    canvas.width = w * k; canvas.height = h * k;
+    const g = canvas.getContext("2d");
+    g.scale(k, k);
+    if (!all.length) { g.fillStyle = css("--mut"); g.fillText("Sin posiciones para este trayecto", 16, 24); return; }
+    const size = 256 * 2 ** z, xy = m => [(m[0] - cx) * size + w / 2, (m[1] - cy) * size + h / 2];
+    attr.hidden = !background;
+    if (background) {
+      const zi = Math.max(0, Math.min(18, Math.round(z))), n = 2 ** zi, ts_ = size / n;
+      g.globalAlpha = matchMedia("(prefers-color-scheme: dark)").matches ? .6 : 1;
+      for (let x = Math.floor((cx - w / 2 / size) * n); x <= (cx + w / 2 / size) * n; x++)
+        for (let y = Math.floor((cy - h / 2 / size) * n); y <= (cy + h / 2 / size) * n; y++) {
+          if (y < 0 || y >= n) continue;
+          const url = `https://tile.openstreetmap.org/${zi}/${(x % n + n) % n}/${y}.png`;
+          let img = tiles.get(url);
+          if (!img) { img = new Image(); img.src = url; tiles.set(url, img); }
+          const [px, py] = xy([x / n, y / n]);
+          if (img.complete && img.naturalWidth) g.drawImage(img, px, py, ts_ + .5, ts_ + .5);
+          else img.addEventListener("load", draw, {once: true});
+        }
+      g.globalAlpha = 1;
+    }
+    g.lineWidth = 4; g.lineCap = g.lineJoin = "round";
+    const colors = [css("--ice"), css("--ev")];
+    for (const l of lines) for (let i = 1; i < l.length; i++) {
+      if (l[i].t - l[i - 1].t > 30) continue;
+      g.strokeStyle = colors[+l[i].ev];
+      g.beginPath(); g.moveTo(...xy(l[i - 1].m)); g.lineTo(...xy(l[i].m)); g.stroke();
+    }
+    const dot = (m, r, fill) => { g.beginPath(); g.arc(...xy(m), r, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = css("--card"); g.stroke(); };
+    if (lines.length === 1) { dot(lines[0][0].m, 6, css("--mut")); dot(lines[0].at(-1).m, 6, css("--ink")); }
+    if (marker) dot(marker.m, 8, css("--ink"));
+  }
+  const zoom = d => { z = Math.max(3, Math.min(18, z + d)); draw(); };
+  let drag = null;
+  canvas.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointerup", () => drag = null);
+  canvas.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const size = 256 * 2 ** z;
+    cx -= (e.clientX - drag[0]) / size; cy -= (e.clientY - drag[1]) / size; drag = [e.clientX, e.clientY]; draw();
+  });
+  // Plain scrolling moves the page; a trackpad pinch (which arrives with ctrlKey) or Cmd + scroll zooms the map.
+  canvas.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(-e.deltaY / (e.ctrlKey ? 60 : 250)); }, {passive: false});
+  const toggle = $("button", {"aria-pressed": background, title: location.protocol === "file:" ? "Solo funciona con la página publicada en una web" : "Descarga de OpenStreetMap las imágenes de las zonas que estás viendo",
+    onclick: () => {
+      if (location.protocol === "file:") return alert("OpenStreetMap no sirve mapas a una página abierta desde un fichero. Funciona cuando está publicada en una web.");
+      if (!background && !agreed && !(agreed = confirm("Para dibujar las calles se descargan imágenes de OpenStreetMap, que verá tu dirección IP y qué zonas miras. Tus ficheros no se envían. ¿Activar el mapa de fondo?"))) return;
+      background = !background; toggle.setAttribute("aria-pressed", background);
+      document.getElementById("badge").textContent = background ? "Mapa de fondo activo: OpenStreetMap ve las zonas que miras" : "🔒 Todo en tu dispositivo";
+      draw();
+    }}, "Mapa de fondo");
+  const bar = $("div", {class: "mapbar"}, toggle, $("button", {onclick: () => zoom(1), "aria-label": "Acercar"}, "+"),
+    $("button", {onclick: () => zoom(-1), "aria-label": "Alejar"}, "−"), $("button", {onclick: () => { fit(); draw(); }}, "Encajar"));
+  requestAnimationFrame(() => { fit(); draw(); onReady?.(); });
+  const node = $("div", {class: "map"}, canvas, bar, attr);
+  node.mark = t => { marker = t == null ? null : lines[0]?.reduce((p, q) => Math.abs(q.t - t) < Math.abs(p.t - t) ? q : p); draw(); };
+  return node;
+}
+
+/* ---- Line chart over time with a crosshair. ---- */
+function chart(points, {unit = "", from, to, height = 120, color = "--ink", band, onHover, gap = 30, digits = 0, dots = false, onZoom} = {}) {
+  const canvas = $("canvas", {style: `height:${height}px`}), tip = $("div", {class: "tip"});
+  const pts = points.filter(p => typeof p[1] === "number");
+  if (!pts.length) return $("div", {class: "mut"}, "Sin datos numéricos");
+  from ??= pts[0][0]; to ??= pts.at(-1)[0];
+  if (to <= from) to = from + 1;
+  let lo = Math.min(0, ...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  if (hi === lo) hi = lo + 1;
+  const left = 44, long = to - from > 86400;
+  const x = t => left + (t - from) / (to - from) * (canvas.clientWidth - left - 4), y = v => 6 + (hi - v) / (hi - lo) * (height - 24);
+  function draw(cursor) {
+    const w = canvas.clientWidth, k = devicePixelRatio || 1;
+    if (!w) return;
+    canvas.width = w * k; canvas.height = height * k;
+    const g = canvas.getContext("2d");
+    g.scale(k, k); g.font = "11px sans-serif";
+    if (band) { g.fillStyle = css("--ev"); g.globalAlpha = .14; for (const [a, b] of band) g.fillRect(x(a), 6, Math.max(1, x(b) - x(a)), height - 24); g.globalAlpha = 1; }
+    g.strokeStyle = css("--line"); g.fillStyle = css("--mut"); g.lineWidth = 1;
+    for (const v of [lo, (lo + hi) / 2, hi]) { g.beginPath(); g.moveTo(left, y(v)); g.lineTo(w, y(v)); g.stroke(); g.fillText(fmt(v, Math.abs(hi - lo) < 5 ? 1 : 0), 0, y(v) + 4); }
+    for (let i = 0; i <= 4; i++) { const t = from + (to - from) * i / 4; g.textAlign = i === 0 ? "left" : i === 4 ? "right" : "center"; g.fillText(long ? day(t) : clock(t), x(t), height - 2); }
+    g.textAlign = "left";
+    g.save(); g.beginPath(); g.rect(left, 0, w - left, height - 18); g.clip();
+    g.strokeStyle = g.fillStyle = css(color); g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
+    pts.forEach((p, i) => i && p[0] - pts[i - 1][0] <= gap ? g.lineTo(x(p[0]), y(p[1])) : g.moveTo(x(p[0]), y(p[1])));
+    g.stroke();
+    if (dots || pts.length < 60) for (const p of pts) { g.beginPath(); g.arc(x(p[0]), y(p[1]), 3, 0, 7); g.fill(); }
+    g.restore();
+    if (drag != null && cursor != null) { g.fillStyle = css("--mut"); g.globalAlpha = .2; g.fillRect(x(drag), 6, x(cursor) - x(drag), height - 24); g.globalAlpha = 1; }
+    if (cursor != null) { g.strokeStyle = css("--mut"); g.lineWidth = 1; g.beginPath(); g.moveTo(x(cursor), 6); g.lineTo(x(cursor), height - 18); g.stroke(); }
+  }
+  let drag = null;
+  const timeAt = e => Math.max(from, Math.min(to, from + (e.offsetX - left) / (canvas.clientWidth - left - 4) * (to - from)));
+  if (onZoom) {
+    canvas.style.cursor = "crosshair";
+    canvas.addEventListener("pointerdown", e => { drag = timeAt(e); canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener("pointerup", e => { const a = drag, b = timeAt(e); drag = null; if (a != null && Math.abs(b - a) > 5) onZoom(Math.min(a, b), Math.max(a, b)); });
+  }
+  canvas.addEventListener("pointermove", e => {
+    const t = timeAt(e);
+    const i = lower(pts, t), p = [pts[i - 1], pts[i]].filter(Boolean).reduce((a, b) => Math.abs(a[0] - t) <= Math.abs(b[0] - t) ? a : b);
+    draw(drag != null ? t : p[0]);
+    tip.textContent = `${long ? day(p[0]) + " " : ""}${clock(p[0], true)} · ${fmt(p[1], digits)} ${unit}`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(x(p[0]) + 8, canvas.clientWidth - tip.offsetWidth) + "px";
+    onHover?.(p[0]);
+  });
+  canvas.addEventListener("pointerleave", () => { tip.style.display = "none"; draw(); onHover?.(null); });
+  requestAnimationFrame(() => draw());
+  return $("div", {class: "chart"}, canvas, tip);
+}
+
+const tile = (value, label) => $("div", {class: "card tile"}, $("b", {}, value), $("span", {}, label));
+const card = (title, ...kids) => $("section", {class: "card"}, $("h2", {}, title), ...kids);
+
+/* Every signal in the export. */
+const signals = Object.entries(D).flatMap(([cat, rows]) => {
+  const n = {};
+  for (const r of rows) for (const k in r) if (k !== "vehicleCollectionTime" && k !== "triggerOrContext") n[k] = (n[k] || 0) + 1;
+  return Object.entries(n).sort().map(([key, count]) => ({cat, key, count}));
+});
+/* ---- Alertas ---- */
+const WARNINGS = {oilPressureWarning: "Presión de aceite baja", engineWaterTempWarning: "Temperatura del agua del motor alta",
+  hvBatteryLowAlert: "Batería de alta tensión baja", lightingWarningLightsStatus: "Testigos de luces",
+  dieselFilterWaterDetection: "Agua en el filtro de gasóleo (solo diésel)", statusScrUreaLevel: "Nivel de AdBlue (solo diésel)"};
+const WHEELS = {statusWheelPressureFrontLeft: "Delantera izquierda", statusWheelPressureFrontRight: "Delantera derecha",
+  statusWheelPressureRearLeft: "Trasera izquierda", statusWheelPressureRearRight: "Trasera derecha"};
+const SERVICE = {maintenanceOverhaulMilageMinimum: ["Próxima revisión en el taller", "km"], engineOilDrainingRange: ["Próximo cambio de aceite", "km"],
+  maintenanceOilDrainEngineRevolutions: ["Revoluciones desde el último cambio de aceite", ""], oilLevel: ["Nivel de aceite (código del coche)", ""]};
+
+/* The same signal can come in two categories with identical rows: read it from the first one only. */
+const signalSeries = key => { const s = signals.find(x => x.key === key); return s ? series(s.cat, key) : []; };
+const when = t => `${day(t)} ${clock(t)}`;
+
+/* One entry per warning the export holds. Any value other than 0 counts as raised. Names that look like a warning
+   are picked up too, so a later export with a new one still shows it here. */
+function warnings() {
+  const keys = [...new Set([...Object.keys(WARNINGS), ...signals.map(s => s.key).filter(k => /warning|alert|detection/i.test(k))])];
+  return keys.map(key => {
+    const points = signalSeries(key);
+    return {key, name: WARNINGS[key] || key, points, raised: points.filter(p => p[1] !== 0 && p[1] !== "0" && p[1] !== "")};
+  });
+}
+
+function alertsView() {
+  const all = warnings(), present = all.filter(w => w.points.length), active = present.filter(w => w.points.at(-1)[1] != 0);
+  const raised = present.filter(w => w.raised.length);
+  const state = (ok, text) => $("span", {class: `state ${ok ? "good" : "bad"}`}, $("b", {}, ok ? "✓" : "!"), text);
+  const times = w => w.raised.length ? $("details", {}, $("summary", {}, $("span", {class: "mut"}, w.raised.length === 1 ? "Ver la lectura con aviso" : `Ver las ${w.raised.length} lecturas con aviso`)),
+    $("div", {class: "scroll"}, $("table", {}, w.raised.map(p => $("tr", {}, $("td", {}, when(p[0])), $("td", {class: "v"}, String(p[1])),
+      $("td", {class: "mut"}, String(p[2] || "").replace("trg", ""))))))) : null;
+  const rows = present.map(w => {
+    const last = w.points.at(-1), now = last[1] != 0;
+    return $("div", {class: "warn"},
+      $("div", {}, $("strong", {}, w.name), $("div", {class: "mut"}, `${fmt(w.points.length)} lecturas · última el ${when(last[0])}`)),
+      state(!w.raised.length, now ? "Activa" : w.raised.length ? "Saltó y ya no está" : "Sin aviso"), times(w));
+  });
+  const missing = [...all.filter(w => !w.points.length).map(w => w.name),
+    ...(Object.keys(WHEELS).some(k => signalSeries(k).length) ? [] : ["Presión de los neumáticos"])];
+  const facts = Object.entries(SERVICE).map(([key, [name, unit]]) => {
+    const p = signalSeries(key).at(-1);
+    return p ? tile(`${fmt(+p[1])} ${unit}`, name) : null;
+  }).filter(Boolean);
+  const wheels = Object.entries(WHEELS).map(([key, name]) => {
+    const p = signalSeries(key).at(-1);
+    return p ? tile(fmt(+p[1], 1), `${name} (presión)`) : null;
+  }).filter(Boolean);
+  const range = present.flatMap(w => [w.points[0][0], w.points.at(-1)[0]]);
+  return [
+    $("section", {class: "card banner"}, state(!raised.length, !present.length ? "Sin datos de avisos"
+      : active.length ? `Tienes ${active.length} ${active.length === 1 ? "alerta activa" : "alertas activas"}: ${active.map(w => w.name).join(", ")}`
+      : raised.length ? `No hay alertas activas, pero saltó: ${raised.map(w => w.name).join(", ")}` : "No tienes alertas ni ha saltado ninguna"),
+      present.length ? $("p", {class: "mut"}, `Según el export, del ${day(Math.min(...range))} al ${day(Math.max(...range))}. No es el estado del coche ahora mismo.`) : null),
+    card("Avisos", rows),
+    facts.length ? $("div", {}, $("h2", {}, "Mantenimiento (última lectura)"), $("div", {class: "tiles"}, facts)) : null,
+    wheels.length ? $("div", {class: "tiles"}, wheels) : null,
+    missing.length ? card("No viene en este export", $("p", {class: "mut"}, `${missing.join(", ")}. Puede que no haya saltado o que Renault no lo incluya, así que no se puede dar por comprobado.`)) : null,
+  ].filter(Boolean);
+}
+
+/* ---- Resumen ---- */
+function summary() {
+  const km = sum(real.map(t => t.km)), evKm = sum(trips.map(t => t.evKm)), seen = sum(trips.map(t => t.seenKm));
+  const days = {};
+  for (const t of real) { const d = days[day(t.start)] ||= {ev: 0, ice: 0, km: 0}; d.ev += t.evKm; d.ice += t.seenKm - t.evKm; d.km += t.km; }
+  const top = Math.max(...Object.values(days).map(d => d.ev + d.ice));
+  const bands = ["0 a 30", "30 a 60", "60 a 90", "Más de 90"].map((n, i) => {
+    const ev = sum(trips.map(t => t.bands[i][0])), all = sum(trips.map(t => t.bands[i][1]));
+    return $("div", {class: "row"}, $("span", {}, `${n} km/h`),
+      $("div", {class: "stack"}, $("i", {class: "ev", style: `flex:${ev}`}), $("i", {class: "ice", style: `flex:${all - ev}`})),
+      $("span", {class: "mut"}, `${fmt(all ? ev / all * 100 : null)} % de ${fmt(all)} km`));
+  });
+  return [
+    $("div", {class: "tiles"},
+      tile(`${fmt(seen ? evKm / seen * 100 : null)} %`, "de los km con el motor parado"),
+      tile(fmt(km), "km recorridos"), tile(fmt(real.length), "trayectos"),
+      tile(mins(sum(real.map(t => t.dur))), "con el coche encendido"),
+      tile(fmt(Math.max(...real.map(t => t.max))), "km/h de máxima"),
+      tile(fmt(odo.at(-1)?.[1]), "km en el cuentakilómetros")),
+    $("div", {class: "two"},
+      card("Kilómetros por día", legend(), $("div", {class: "bars"}, Object.entries(days).map(([name, d]) =>
+        $("div", {class: "bar", title: `${name}: ${fmt(d.km, 1)} km, ${fmt(d.ev, 1)} con el motor parado`},
+          $("small", {}, fmt(d.km)), $("i", {class: "ice", style: `height:${d.ice / top * 140}px`}),
+          $("i", {class: "ev", style: `height:${d.ev / top * 140}px`}), $("small", {}, name))))),
+      card("Motor parado según la velocidad", legend(), bands)),
+    card("Cuentakilómetros", chart(odo, {unit: "km", gap: 1e9, color: "--ev", height: 150, digits: 1})),
+    card("Todos tus recorridos", legend(), mapView(trips.map(t => t.path), 460)),
+  ];
+}
+
+/* ---- Trayectos ---- */
+let chosen = real.reduce((a, b) => b.km > a.km ? b : a, real[0]), showStill = false, zoomed = null;
+const opened = new Set();
+
+/* Every signal the export holds for one trip, one foldable row each. */
+function tripData(from, to) {
+  return signals.map(({cat, key}) => {
+    const points = between(series(cat, key), from - 60, to + 60);
+    if (!points.length) return null;
+    const id = `${cat} ${key}`, nums = points.map(p => p[1]).filter(v => typeof v === "number"), place = /Latitude|Longitude|Timestamp/.test(key);
+    const value = v => typeof v === "number" ? fmt(v, Number.isInteger(v) ? 0 : place ? 5 : 2) : String(v);
+    const short = points.length === 1 ? value(points[0][1])
+      : !nums.length || place ? `${fmt(points.length)} valores`
+      : Math.min(...nums) === Math.max(...nums) ? `${value(nums[0])} (${fmt(points.length)} valores)`
+      : `de ${value(Math.min(...nums))} a ${value(Math.max(...nums))} (${fmt(points.length)} valores)`;
+    const body = $("div");
+    const fill = () => {
+      if (body.firstChild) return;
+      const LIMIT = 500;
+      body.append($("p", {class: "mut"}, about(key)),
+        $("div", {class: "scroll"}, $("table", {}, points.slice(0, LIMIT).map(p => $("tr", {},
+          $("td", {}, clock(p[0], true)), $("td", {class: "v"}, value(p[1])), $("td", {class: "mut"}, String(p[2] || "").replace("trg", "")))))),
+        points.length > LIMIT ? $("p", {class: "mut"}, `Se muestran ${LIMIT}; el resto, en «Todos los datos».`) : "");
+    };
+    const row = $("details", {ontoggle: () => { row.open ? (opened.add(id), fill()) : opened.delete(id); }},
+      $("summary", {}, $("span", {}, key), $("span", {class: "mut"}, `${CATS[cat] || cat} · ${short}`)), body);
+    if (opened.has(id)) { row.open = true; fill(); }
+    return row;
+  }).filter(Boolean);
+}
+function tripsView() {
+  const shown = showStill ? trips : real;
+  const items = [...shown].reverse().map(t => $("button", {class: "item", "aria-current": t === chosen, onclick: () => { chosen = t; zoomed = null; render(); }},
+    `${day(t.start)} · ${clock(t.start)}`, $("small", {}, `${fmt(t.km, 1)} km · ${mins(t.dur)}${share(t) == null ? "" : ` · ${fmt(share(t))} % parado`}`), evBar(t)));
+  const side = $("div", {class: "card list"},
+    $("button", {class: "item mut", onclick: () => { showStill = !showStill; render(); }}, showStill ? "Ocultar arranques sin moverse" : `Mostrar ${trips.length - real.length} arranques sin moverse`), items);
+  const t = chosen;
+  if (!t) return [$("p", {}, "No hay trayectos.")];
+  const map = mapView([t.path], 280), [from, to] = zoomed || [t.start, t.end];
+  const off = [];
+  for (const [at, v] of t.rpm) if (v === 0) off.length && at - off.at(-1)[1] <= 2 ? off.at(-1)[1] = at : off.push([at, at]);
+  const line = (title, pts, o) => [$("h2", {style: "margin:14px 0 0"}, title), chart(pts, {from, to, onHover: map.mark, onZoom: (a, b) => { zoomed = [a, b]; render(); }, ...o})];
+  const win = (cat, key) => between(series(cat, key), t.start - 5, t.end + 5);
+  const detail = $("div", {style: "display:grid;gap:16px;min-width:0"},
+    $("div", {class: "tiles"}, tile(fmt(t.km, 1), "km"), tile(mins(t.dur), "duración"), tile(fmt(t.avg), "km/h de media"), tile(fmt(t.max), "km/h de máxima"),
+      tile(share(t) == null ? "–" : `${fmt(share(t))} %`, "km con el motor parado"), tile(`${fmt(t.temp)} °C`, "fuera")),
+    card("Recorrido", legend(), map),
+    card("Motor y velocidad",
+      $("div", {class: "mut"}, "El fondo azul marca el motor térmico parado. Arrastra sobre una gráfica para ampliar ese tramo."),
+      zoomed ? $("button", {style: "margin-top:8px", onclick: () => { zoomed = null; render(); }}, `Ver todo el trayecto (ahora ${clock(from, true)} a ${clock(to, true)})`) : null,
+      line("Revoluciones del motor (rpm)", t.rpm, {unit: "rpm", band: off, color: "--ice", height: 200}),
+      line("Velocidad (km/h)", t.speed, {unit: "km/h", band: off, height: 160})),
+    card("Resto de señales",
+      line("Presión de freno", win("extended-driving", "brakePressure"), {unit: "bar", height: 100}),
+      line("Ángulo del volante (°)", win("extended-driving", "vehicleSteeringAngle"), {unit: "°", height: 100}),
+      line("Posición de la palanca (código del coche)", win("extended-driving", "gearBoxAutoLeverPosition"), {height: 90}),
+      line("Rumbo (°)", win("extended-location", "locationHeading"), {unit: "°", height: 90}),
+      line("Temperatura exterior (°C)", win("trip", "externalTempValue"), {unit: "°C", height: 90, gap: 200, digits: 1}),
+      line("Temperatura del habitáculo (°C)", win("confort", "hvacTemperatureCabinCurrentValue"), {unit: "°C", height: 90, gap: 200})),
+    card("Todos los datos de este trayecto", $("div", {class: "mut"}, "Toca un dato para ver sus valores."), tripData(t.start, t.end)));
+  return [$("div", {class: "split"}, side, detail)];
+}
+
+let signal = signals.find(s => s.key === "engineRpm") || signals[0], query = "", page = 0, dateFrom = "", dateTo = "";
+const dayKey = t => new Date(t * 1000).toLocaleDateString("sv-SE");
+const inDates = t => { const d = dayKey(t); return (!dateFrom || d >= dateFrom) && (!dateTo || d <= dateTo); };
+function explorer() {
+  const stamps = Object.values(D).flat().map(ts).sort((a, b) => a - b), first = dayKey(stamps[0]), last = dayKey(stamps.at(-1));
+  const pick = (label, value, set) => $("label", {}, `${label} `, $("input", {type: "date", min: first, max: last, value,
+    onchange: e => { set(e.target.value); page = 0; render(); }}));
+  const dates = $("div", {class: "card dates"},
+    pick("Desde", dateFrom || first, v => { dateFrom = v; if (dateTo && v > dateTo) dateTo = v; }),
+    pick("Hasta", dateTo || last, v => { dateTo = v; if (dateFrom && v && v < dateFrom) dateFrom = v; }),
+    $("button", {"aria-pressed": !dateFrom && !dateTo, onclick: () => { dateFrom = dateTo = ""; page = 0; render(); }}, "Todo el periodo"));
+  const count = s => D[s.cat].filter(r => s.key in r && inDates(ts(r))).length;
+  const lines = $("div");
+  const fill = () => {
+    let last;
+    lines.replaceChildren(...signals.filter(s => `${s.key} ${CATS[s.cat] || s.cat} ${about(s.key)}`.toLowerCase().includes(query)).flatMap(s => [
+      s.cat !== last ? $("div", {class: "group"}, CATS[last = s.cat] || s.cat) : null,
+      $("button", {class: "item", "aria-current": s === signal, onclick: () => { signal = s; page = 0; render(); }}, s.key, $("small", {}, `${fmt(count(s))} registros`)),
+    ]).filter(Boolean));
+  };
+  fill();
+  const search = $("input", {type: "search", placeholder: "Buscar dato…", value: query, style: "width:100%", oninput: e => { query = e.target.value.toLowerCase(); fill(); }});
+  const {cat, key} = signal, rows = D[cat].filter(r => key in r && inDates(ts(r))), points = series(cat, key).filter(p => inDates(p[0]));
+  const place = /Latitude|Longitude|Timestamp/.test(key), SIZE = 50, pages = Math.max(1, Math.ceil(rows.length / SIZE));
+  const csv = () => {
+    const text = "hora,valor,disparador\n" + points.map(p => `${new Date(p[0] * 1000).toISOString()},${p[1]},${p[2]}`).join("\n");
+    $("a", {href: URL.createObjectURL(new Blob([text], {type: "text/csv"})), download: `${key}.csv`}).click();
+  };
+  return [dates, $("div", {class: "split"}, $("div", {class: "card list"}, search, lines),
+    $("div", {style: "display:grid;gap:16px;min-width:0"},
+      card(key, $("p", {class: "mut"}, about(key)), $("button", {onclick: csv}, "Descargar CSV")),
+      place ? null : card("En el tiempo", points.length ? chart(points, {height: 220, color: "--ev", gap: 600, digits: 2}) : $("div", {class: "mut"}, "Sin registros en esas fechas")),
+      card(`Registros (${fmt(rows.length)})`, $("table", {},
+        $("tr", {}, $("th", {}, "Hora"), $("th", {}, "Valor"), $("th", {}, "Disparador")),
+        rows.slice(page * SIZE, (page + 1) * SIZE).map(r => $("tr", {},
+          $("td", {}, `${day(ts(r))} ${clock(ts(r), true)}`), $("td", {class: "v"}, String(r[key])), $("td", {class: "mut"}, (r.triggerOrContext || "").replace("trg", ""))))),
+        $("p", {}, $("button", {onclick: () => { page = Math.max(0, page - 1); render(); }}, "Anterior"), ` ${page + 1} de ${pages} `,
+          $("button", {onclick: () => { page = Math.min(pages - 1, page + 1); render(); }}, "Siguiente")))))];
+}
+
+const views = {Resumen: summary, Alertas: alertsView, Trayectos: tripsView, "Todos los datos": explorer};
+let view = decodeURIComponent(location.hash.slice(1)) in views ? decodeURIComponent(location.hash.slice(1)) : "Resumen";
+function render() {
+  const scroll = [scrollY, ...[...document.querySelectorAll(".list")].map(l => l.scrollTop)];
+  document.getElementById("nav").replaceChildren(...Object.keys(views).map(n => $("button", {"aria-pressed": n === view, onclick: () => { view = location.hash = n; render(); }}, n === "Alertas" && warnings().some(w => w.raised.length) ? "Alertas ⚠" : n)));
+  document.getElementById("main").replaceChildren(...views[view]());
+  document.querySelectorAll(".list").forEach(l => l.scrollTop = scroll[1] || 0);
+  scrollTo(0, scroll[0]);
+}
+let resizing;
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(render, 200); });
+render();
+}
+
+/* ---- Reading the files: a zip is opened by hand, so the page needs no library. ---- */
+async function unzip(file) {
+  const tail = new DataView(await file.slice(Math.max(0, file.size - 65557 - 20)).arrayBuffer());
+  let end = tail.byteLength - 22;
+  while (end >= 0 && tail.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error(`${file.name} no parece un zip.`);
+  let count = tail.getUint16(end + 10, true), size = tail.getUint32(end + 12, true), offset = tail.getUint32(end + 16, true);
+  const big = (view, at) => Number(view.getBigUint64(at, true));
+  if (end >= 20 && tail.getUint32(end - 20, true) === 0x07064b50) {  // zip64, as large download services write it
+    const z = new DataView(await file.slice(big(tail, end - 12), big(tail, end - 12) + 56).arrayBuffer());
+    count = big(z, 32); size = big(z, 40); offset = big(z, 48);
+  }
+  const dir = new DataView(await file.slice(offset, offset + size).arrayBuffer()), found = [];
+  for (let at = 0, i = 0; i < count; i++) {
+    const flags = dir.getUint16(at + 8, true), method = dir.getUint16(at + 10, true), nameLen = dir.getUint16(at + 28, true);
+    const extraLen = dir.getUint16(at + 30, true), commentLen = dir.getUint16(at + 32, true);
+    let packed = dir.getUint32(at + 20, true), local = dir.getUint32(at + 42, true);
+    const full = dir.getUint32(at + 24, true);
+    const name = new TextDecoder().decode(new Uint8Array(dir.buffer, at + 46, nameLen));
+    for (let x = at + 46 + nameLen; x < at + 46 + nameLen + extraLen; x += 4 + dir.getUint16(x + 2, true)) {
+      if (dir.getUint16(x, true) !== 1) continue;
+      let v = x + 4;
+      if (full === 0xffffffff) v += 8;
+      if (packed === 0xffffffff) { packed = big(dir, v); v += 8; }
+      if (local === 0xffffffff) local = big(dir, v);
+    }
+    at += 46 + nameLen + extraLen + commentLen;
+    const base = name.split("/").pop();
+    if (!base.endsWith(".json") || base.startsWith("._")) continue;
+    if (flags & 1) throw new Error("El zip tiene contraseña. Descomprímelo y suelta los .json.");
+    if (method !== 0 && method !== 8) throw new Error(`No sé descomprimir ${base}.`);
+    const head = new DataView(await file.slice(local, local + 30).arrayBuffer());
+    const start = local + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+    const body = file.slice(start, start + packed);
+    found.push([base, await (method ? new Response(body.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text() : body.text())]);
+  }
+  return found;
+}
+
+async function load(files) {
+  const status = document.getElementById("status");
+  status.textContent = "Leyendo…";
+  try {
+    const texts = [];
+    for (const f of files) texts.push(...(/\.zip$/i.test(f.name) ? await unzip(f) : [[f.name, await f.text()]]));
+    const data = {};
+    for (const [name, text] of texts) {
+      let rows;
+      try { rows = text.split("\n").filter(l => l.trim()).map(l => JSON.parse(l)); } catch { throw new Error(`${name} no tiene el formato del export.`); }
+      rows = rows.filter(r => r && r.vehicleCollectionTime);
+      const cat = name.split("_")[0].replace(/\.json$/, "");
+      if (rows.length) data[cat] = (data[cat] || []).concat(rows);
+    }
+    if (!Object.keys(data).length) throw new Error("No he encontrado datos de un export de Renault en lo que has elegido.");
+    app(data);
+    document.getElementById("nav").append($("button", {onclick: () => { location.hash = ""; location.reload(); }}, "Cargar otro"));
+  } catch (e) {
+    status.textContent = e.message;
+  }
+}
+const drop = document.getElementById("drop"), input = document.getElementById("file");
+input.addEventListener("change", () => input.files.length && load([...input.files]));
+for (const type of ["dragover", "drop"]) addEventListener(type, e => e.preventDefault());
+addEventListener("drop", e => document.getElementById("file") && e.dataTransfer.files.length && load([...e.dataTransfer.files]));
+</script>
+</body>
+</html>
