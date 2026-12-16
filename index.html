@@ -91,6 +91,9 @@ footer a{color:inherit}
 .curve i{display:block;width:100%;max-width:28px;border-radius:4px 4px 0 0}
 .curve i.km{background:var(--mut)}
 .curve.axis{margin:-6px 0 4px}
+.howto ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.howto a{color:var(--ev)}
+.howto p{margin:12px 0 0;font-size:12px}
 td.v{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
 </style>
 </head>
@@ -116,6 +119,18 @@ td.v{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-al
     <input type="file" id="file" class="sr" accept=".zip,.json" multiple>
     <span id="status" role="status"></span>
   </label>
+  <section class="card howto">
+    <h2>¿Cómo pido mi export a Renault?</h2>
+    <ol>
+      <li>Ten una cuenta de <a href="https://myr.renault.es/" target="_blank" rel="noopener">My Renault</a> con tu coche vinculado.</li>
+      <li>Entra en <a href="https://www.renault.es/nuestra-politica/acceso-datos-vehiculo.html" target="_blank" rel="noopener">Acceso a los datos del vehículo</a> y pulsa «Solicitar mis datos».</li>
+      <li>Te llegará un correo para completar la solicitud: pones el VIN (número de bastidor), eliges las categorías de datos y el periodo, y confirmas que has conducido el coche en ese tiempo.
+        Marca todas las categorías, para que esta web pueda enseñarte todo.</li>
+      <li>Recibirás por correo un enlace seguro para descargar tus datos en JSON. Suelta aquí el zip o los ficheros.</li>
+    </ol>
+    <p class="mut">Pasos para particulares según la web de Renault España, consultada en diciembre de 2026. Pueden cambiar, y en otros países la página es distinta.
+      Renault no indica ahí cuánto tarda.</p>
+  </section>
 </main>
 <footer class="mut">Proyecto personal, no oficial y sin relación con Renault. Se ofrece tal cual, sin garantías: las cifras son estimaciones
   y no sustituyen al cuadro del coche ni al taller. No la uses mientras conduces.
