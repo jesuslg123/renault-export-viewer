@@ -72,6 +72,12 @@ summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;flex-
 .badge{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;background:var(--card)}
 footer{text-align:center;padding:0 16px 24px;font-size:12px}
 .dates{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.curve{display:flex;gap:2px;align-items:flex-end;margin:4px 0 10px}
+.curve>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.curve small{font-size:10px;color:var(--mut);white-space:nowrap}
+.curve i{display:block;width:100%;max-width:28px;border-radius:4px 4px 0 0}
+.curve i.km{background:var(--mut)}
+.curve.axis{margin:-6px 0 4px}
 td.v{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
 </style>
 </head>
@@ -173,12 +179,12 @@ for (const r of D.trip || []) if (r.triggerOrContext === "trgContextJourney") Ob
 const trips = Object.keys(ctx).map(Number).sort((a, b) => a - b).map(end => {
   const c = ctx[end], dur = +c.durationTrip || 0, start = end - dur, from = start - 5, to = end + 5;
   const t = {start, end, dur, km: +c.tripDistance || 0, avg: +c.averageTripSpeedKmh || 0, temp: +c.avgExternalTemp,
-    speed: between(speed, from, to), rpm: between(rpm, from, to), evKm: 0, seenKm: 0, evS: 0, moveS: 0, bands: [[0,0],[0,0],[0,0],[0,0]]};
+    speed: between(speed, from, to), rpm: between(rpm, from, to), evKm: 0, seenKm: 0, evS: 0, moveS: 0, bins: []};
   t.max = Math.max(0, ...t.speed.map(x => x[1]));
   for (const [at, v] of t.speed) {
     const r = near(rpm, at);
     if (!(v > 0) || r == null) continue;
-    const km = v * 3 / 3600, ev = r === 0, b = t.bands[v < 30 ? 0 : v < 60 ? 1 : v < 90 ? 2 : 3];
+    const km = v * 3 / 3600, ev = r === 0, b = t.bins[Math.floor(v / 10)] ||= [0, 0];
     t.seenKm += km; t.moveS += 3; b[1] += km;
     if (ev) { t.evKm += km; t.evS += 3; b[0] += km; }
   }
@@ -395,18 +401,30 @@ function alertsView() {
   ].filter(Boolean);
 }
 
+/* Share of kilometres with the engine off for each 10 km/h of speed, over the kilometres driven at that speed. */
+function speedCurve() {
+  const bins = Array.from({length: Math.max(0, ...trips.map(t => t.bins.length))}, (_, i) => {
+    const ev = sum(trips.map(t => t.bins[i]?.[0] || 0)), km = sum(trips.map(t => t.bins[i]?.[1] || 0));
+    return {from: i * 10, km, share: km ? ev / km * 100 : null};
+  });
+  if (!bins.length) return card("Motor parado según la velocidad", $("div", {class: "mut"}, "Sin datos de velocidad y revoluciones"));
+  const most = Math.max(...bins.map(b => b.km)), FEW = 2;
+  const row = (title, height, cls, text) => [$("div", {class: "mut"}, title), $("div", {class: "curve", style: `height:${height + 18}px`},
+    bins.map(b => $("div", {title: `${b.from} a ${b.from + 10} km/h: ${fmt(b.share)} % con el motor parado, ${fmt(b.km, 1)} km`},
+      $("small", {}, text(b)), $("i", {class: cls, style: `height:${(cls === "ev" ? (b.share || 0) / 100 : b.km / most) * height}px;opacity:${b.km < FEW ? .35 : 1}`}))))];
+  return card("Motor parado según la velocidad",
+    row("% de los km con el motor parado", 120, "ev", b => b.share == null ? "" : fmt(b.share)),
+    row("Km recorridos a esa velocidad", 60, "km", b => b.km >= .5 ? fmt(b.km) : ""),
+    $("div", {class: "curve axis"}, bins.map(b => $("div", {}, $("small", {}, String(b.from))))),
+    $("div", {class: "mut"}, `km/h, de 10 en 10. Atenuados, los tramos con menos de ${FEW} km: poco fiables. La pendiente y el tráfico también influyen.`));
+}
+
 /* ---- Resumen ---- */
 function summary() {
   const km = sum(real.map(t => t.km)), evKm = sum(trips.map(t => t.evKm)), seen = sum(trips.map(t => t.seenKm));
   const days = {};
   for (const t of real) { const d = days[day(t.start)] ||= {ev: 0, ice: 0, km: 0}; d.ev += t.evKm; d.ice += t.seenKm - t.evKm; d.km += t.km; }
   const top = Math.max(...Object.values(days).map(d => d.ev + d.ice));
-  const bands = ["0 a 30", "30 a 60", "60 a 90", "Más de 90"].map((n, i) => {
-    const ev = sum(trips.map(t => t.bands[i][0])), all = sum(trips.map(t => t.bands[i][1]));
-    return $("div", {class: "row"}, $("span", {}, `${n} km/h`),
-      $("div", {class: "stack"}, $("i", {class: "ev", style: `flex:${ev}`}), $("i", {class: "ice", style: `flex:${all - ev}`})),
-      $("span", {class: "mut"}, `${fmt(all ? ev / all * 100 : null)} % de ${fmt(all)} km`));
-  });
   return [
     $("div", {class: "tiles"},
       tile(`${fmt(seen ? evKm / seen * 100 : null)} %`, "de los km con el motor parado"),
@@ -419,7 +437,7 @@ function summary() {
         $("div", {class: "bar", title: `${name}: ${fmt(d.km, 1)} km, ${fmt(d.ev, 1)} con el motor parado`},
           $("small", {}, fmt(d.km)), $("i", {class: "ice", style: `height:${d.ice / top * 140}px`}),
           $("i", {class: "ev", style: `height:${d.ev / top * 140}px`}), $("small", {}, name))))),
-      card("Motor parado según la velocidad", legend(), bands)),
+      speedCurve()),
     card("Cuentakilómetros", chart(odo, {unit: "km", gap: 1e9, color: "--ev", height: 150, digits: 1})),
     card("Todos tus recorridos", legend(), mapView(trips.map(t => t.path), 460)),
   ];
