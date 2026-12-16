@@ -86,6 +86,8 @@ summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;flex-
 .privacy p{margin:10px 0 0;font-size:12px}
 #theme{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
 #theme button{border:0;border-radius:0;padding:7px 10px;display:grid;place-items:center}
+#nav .again{margin-left:16px;background:none;border:1px dashed var(--mut);color:var(--mut);border-radius:99px}
+#nav .again:hover{color:var(--ink);border-color:var(--ink)}
 .badge{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;background:var(--card)}
 footer{text-align:center;padding:0 16px 24px;font-size:12px}
 footer a{color:inherit}
@@ -634,7 +636,11 @@ let view = decodeURIComponent(location.hash.slice(1)) in views ? decodeURICompon
 function render() {
   const scroll = [scrollY, ...[...document.querySelectorAll(".list")].map(l => l.scrollTop)];
   document.getElementById("nav").replaceChildren(...Object.keys(views).map(n => $("button", {"aria-pressed": n === view, onclick: () => { view = location.hash = n; render(); }}, n === "Alertas" && warnings().some(w => w.raised.length) ? "Alertas ⚠" : n)),
-    $("button", {onclick: () => { history.replaceState(null, "", location.pathname + location.search); location.reload(); }}, "Cargar otro"));
+    $("button", {class: "again", onclick: () => {
+      if (!confirm("Se descartarán los datos que tienes cargados. No se guardan, así que para volver a verlos tendrás que cargar el fichero otra vez. ¿Cargar otro?")) return;
+      history.replaceState(null, "", location.pathname + location.search);
+      location.reload();
+    }}, "↻ Cargar otro"));
   document.getElementById("main").replaceChildren(...views[view]());
   document.querySelectorAll(".list").forEach(l => l.scrollTop = scroll[1] || 0);
   scrollTo(0, scroll[0]);
