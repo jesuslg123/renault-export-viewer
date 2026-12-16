@@ -29,4 +29,17 @@ Sueltas el zip y ves trayectos, recorridos, revoluciones, velocidad, avisos y to
 Probado solo con el export de un Captur híbrido; otro coche puede traer señales distintas. El porcentaje con el motor
 parado es una estimación a partir de las revoluciones. Es un único fichero, `index.html`, sin dependencias.
 
-Proyecto personal, no oficial y sin relación con Renault.
+## Licencia
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): puedes usarlo, copiarlo, modificarlo y compartirlo **para fines no comerciales**.
+No se permite el uso comercial. Si distribuyes copias, incluye la licencia y su aviso de autoría.
+
+## Descargo de responsabilidad
+
+- Proyecto personal, **no oficial**: no está afiliado, patrocinado ni aprobado por Renault. Las marcas son de sus propietarios.
+- Se ofrece **tal cual, sin garantías**. El autor no responde de los daños o perjuicios derivados de su uso, en la medida que la ley lo permita.
+- Las cifras son estimaciones hechas a partir de tu export y pueden ser erróneas o incompletas.
+- No sustituye al cuadro de instrumentos ni al taller: la ausencia de una alerta aquí no significa que el coche esté bien.
+- No la uses mientras conduces.
+- Tu export contiene datos personales, como tus recorridos. Tú decides con quién lo compartes.
+- El mapa de fondo es de OpenStreetMap, con [sus propias condiciones](https://operations.osmfoundation.org/policies/tiles/).
