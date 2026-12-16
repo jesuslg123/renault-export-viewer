@@ -11,6 +11,7 @@
 :root{--bg:#f5f5f4;--card:#fff;--ink:#191919;--mut:#666;--line:#e6e6e3;--ev:#257de0;--ice:#f47230;--sel:#eaf2fc;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#0f0f0f;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--line:#2e2e2e;--ev:#338ced;--ice:#e76624;--sel:#172638}}
 *{box-sizing:border-box}
+html{scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 header{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:16px 24px 0;max-width:1280px;margin:auto}
 h1{font-size:20px;margin:0;margin-right:auto}
@@ -64,7 +65,12 @@ summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;flex-
 .state{display:inline-flex;gap:8px;align-items:center}
 .state b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px;flex:none}
 .good b{background:#0a7d33}.bad b{background:#c4261d}
-.drop{display:grid;gap:8px;justify-items:center;text-align:center;padding:48px 16px;border:2px dashed var(--line);cursor:pointer;font-size:16px}
+.drop{display:grid;gap:10px;justify-items:center;text-align:center;padding:40px 16px;border:2px dashed var(--mut);cursor:pointer;font-size:16px}
+.drop:hover,.drop.over{border-color:var(--ev);background:var(--sel)}
+.drop:focus-within{outline:2px solid var(--ev);outline-offset:2px}
+.drop svg{color:var(--ev)}
+.cta{background:var(--ev);color:#fff;font-weight:600;border-radius:10px;padding:10px 24px}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .privacy{border:2px solid #0a7d33}
 .privacy h2{font-size:18px}
 .privacy ul{margin:0;padding-left:18px;display:grid;gap:4px}
@@ -96,9 +102,11 @@ td.v{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-al
       Y, como en cualquier web, el servidor que aloja la página puede saber que la has visitado, pero no qué ficheros abres.</p>
   </section>
   <label class="card drop" id="drop">
+    <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg>
     <strong>Suelta aquí el zip de tu export de Renault</strong>
-    <span class="mut">o pulsa para elegirlo. También valen los ficheros .json sueltos.</span>
-    <input type="file" id="file" accept=".zip,.json" multiple>
+    <span class="cta">Elegir fichero</span>
+    <span class="mut">.zip, o los .json sueltos</span>
+    <input type="file" id="file" class="sr" accept=".zip,.json" multiple>
     <span id="status" role="status"></span>
   </label>
 </main>
@@ -550,7 +558,8 @@ const views = {Resumen: summary, Alertas: alertsView, Trayectos: tripsView, "Tod
 let view = decodeURIComponent(location.hash.slice(1)) in views ? decodeURIComponent(location.hash.slice(1)) : "Resumen";
 function render() {
   const scroll = [scrollY, ...[...document.querySelectorAll(".list")].map(l => l.scrollTop)];
-  document.getElementById("nav").replaceChildren(...Object.keys(views).map(n => $("button", {"aria-pressed": n === view, onclick: () => { view = location.hash = n; render(); }}, n === "Alertas" && warnings().some(w => w.raised.length) ? "Alertas ⚠" : n)));
+  document.getElementById("nav").replaceChildren(...Object.keys(views).map(n => $("button", {"aria-pressed": n === view, onclick: () => { view = location.hash = n; render(); }}, n === "Alertas" && warnings().some(w => w.raised.length) ? "Alertas ⚠" : n)),
+    $("button", {onclick: () => { history.replaceState(null, "", location.pathname + location.search); location.reload(); }}, "Cargar otro"));
   document.getElementById("main").replaceChildren(...views[view]());
   document.querySelectorAll(".list").forEach(l => l.scrollTop = scroll[1] || 0);
   scrollTo(0, scroll[0]);
@@ -614,8 +623,8 @@ async function load(files) {
       if (rows.length) data[cat] = (data[cat] || []).concat(rows);
     }
     if (!Object.keys(data).length) throw new Error("No he encontrado datos de un export de Renault en lo que has elegido.");
+    history.replaceState(null, "", location.pathname + location.search);  // a newly loaded export opens on Resumen
     app(data);
-    document.getElementById("nav").append($("button", {onclick: () => { location.hash = ""; location.reload(); }}, "Cargar otro"));
   } catch (e) {
     status.textContent = e.message;
   }
@@ -623,6 +632,8 @@ async function load(files) {
 const drop = document.getElementById("drop"), input = document.getElementById("file");
 input.addEventListener("change", () => input.files.length && load([...input.files]));
 for (const type of ["dragover", "drop"]) addEventListener(type, e => e.preventDefault());
+for (const type of ["dragenter", "dragover"]) drop.addEventListener(type, () => drop.classList.add("over"));
+for (const type of ["dragleave", "drop"]) drop.addEventListener(type, e => drop.contains(e.relatedTarget) || drop.classList.remove("over"));
 addEventListener("drop", e => document.getElementById("file") && e.dataTransfer.files.length && load([...e.dataTransfer.files]));
 </script>
 </body>
