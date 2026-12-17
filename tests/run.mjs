@@ -208,7 +208,8 @@ try {
 } finally {
   browser.kill();
   await new Promise(r => browser.exitCode == null && browser.signalCode == null ? browser.once("exit", r) : r());
-  rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 200});
+  // Chrome's helpers can still be writing here for a moment. A leftover temporary folder is not a failed test.
+  try { rmSync(profile, {recursive: true, force: true, maxRetries: 10, retryDelay: 300}); } catch (e) { console.log(`Left behind: ${profile} (${e.code})`); }
 }
 console.log(failed ? `${failed} failed` : "All passed");
 process.exit(failed ? 1 : 0);
