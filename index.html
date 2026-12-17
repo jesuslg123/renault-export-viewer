@@ -36,7 +36,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:v
 .group{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:12px 10px 4px}
 .stack{display:flex;gap:2px;height:8px;margin-top:5px}
 .stack i{border-radius:4px;min-width:0}
-.ev{background:var(--ev)}.ice{background:var(--ice)}
+.none{background:var(--mut)}.ev{background:var(--ev)}.ice{background:var(--ice)}
 .legend{display:flex;gap:16px;color:var(--mut);margin-bottom:8px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .bars{display:flex;align-items:flex-end;gap:8px;height:200px;overflow-x:auto;padding-bottom:8px}
@@ -50,15 +50,17 @@ button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:v
 .rows{flex:1;display:flex;flex-direction:column}
 .row.speed{flex:1;grid-template-rows:100%;grid-template-columns:110px 1fr 92px;margin:0;min-height:24px;max-height:52px;white-space:nowrap}
 .row.speed .stack{height:65%;max-height:28px;min-height:12px;align-self:center}
-canvas{display:block;width:100%;touch-action:none}
+canvas{display:block;width:100%;touch-action:pan-y}
 .two.even{align-items:stretch}
 .column{display:flex;flex-direction:column;gap:16px;min-width:0}
 .column>:last-child{flex:1;display:flex;flex-direction:column}
 .chart{position:relative;margin-top:6px}
 .tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;display:none;z-index:2}
 .map{position:relative}
-.map canvas{border-radius:10px;background:var(--bg);cursor:grab}
+.map canvas{touch-action:pan-x pan-y;border-radius:10px;background:var(--bg);cursor:grab}
 .mapbar{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.touch{display:none;margin-top:6px;font-size:12px}
+@media(pointer:coarse){.touch{display:block}}
 .attr a{color:inherit}
 .attr{position:absolute;right:8px;bottom:6px;font-size:10px;color:#444;background:#fffc;padding:0 4px;border-radius:4px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
@@ -209,7 +211,10 @@ const $ = (tag, props = {}, ...kids) => {
 };
 const system = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => (document.documentElement.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
-let redraw = () => {};  // canvases read the colours when drawn, so a change of theme draws them again
+// Canvases read their size and colours when drawn, so a resize or a change of theme draws them again.
+const redraw = () => document.querySelectorAll("canvas").forEach(c => c.repaint());
+let resizing;
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(redraw, 100); });
 const themeButtons = [...document.querySelectorAll("#themeMenu button")];
 const themeToggle = document.getElementById("themeToggle"), themeMenu = document.getElementById("themeMenu");
 const openThemes = open => { themeMenu.hidden = !open; themeToggle.setAttribute("aria-expanded", open); };
@@ -237,6 +242,9 @@ const fmt = (n, d = 0) => n == null || !isFinite(n) ? "–" : n.toLocaleString("
 const day = t => new Date(t * 1000).toLocaleDateString("es-ES", {weekday: "short", day: "numeric", month: "short"});
 const clock = (t, s) => new Date(t * 1000).toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit", second: s ? "2-digit" : undefined});
 const mins = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.round(s / 60)} min`;
+/* Loops, because Math.min(...a) overflows the stack on a long export. */
+const least = a => { let m = Infinity; for (const v of a) if (v < m) m = v; return m; };
+const most = a => { let m = -Infinity; for (const v of a) if (v > m) m = v; return m; };
 const sum = a => a.reduce((x, y) => x + y, 0);
 const list = v => typeof v === "string" && v.startsWith("[") ? JSON.parse(v) : [v];
 const ts = r => Date.parse(r.vehicleCollectionTime) / 1000;
@@ -269,7 +277,7 @@ const trips = Object.keys(ctx).map(Number).sort((a, b) => a - b).map(end => {
   const c = ctx[end], dur = +c.durationTrip || 0, start = end - dur, from = start - 5, to = end + 5;
   const t = {start, end, dur, km: +c.tripDistance || 0, avg: +c.averageTripSpeedKmh || 0, temp: +c.avgExternalTemp,
     speed: between(speed, from, to), rpm: between(rpm, from, to), evKm: 0, seenKm: 0, evS: 0, moveS: 0, bins: []};
-  t.max = Math.max(0, ...t.speed.map(x => x[1]));
+  t.max = Math.max(0, most(t.speed.map(x => x[1])));
   for (const [at, v] of t.speed) {
     const r = near(rpm, at);
     if (!(v > 0) || r == null) continue;
@@ -279,7 +287,7 @@ const trips = Object.keys(ctx).map(Number).sort((a, b) => a - b).map(end => {
   }
   t.path = between(lat, from, to).map(([at, la]) => {
     const lo = near(lon, at), r = near(rpm, at);
-    return la && lo ? {t: at, lat: la, lon: lo, ev: r === 0} : null;
+    return la && lo ? {t: at, lat: la, lon: lo, ev: r == null ? null : r === 0} : null;
   }).filter(Boolean);
   const o = between(odo, start - 30, to);
   t.odo = o.length ? o[o.length - 1][1] : null;
@@ -289,22 +297,26 @@ const real = trips.filter(t => t.km >= 0.1);
 const share = t => t.seenKm ? t.evKm / t.seenKm * 100 : null;
 const evBar = t => share(t) == null ? null : $("div", {class: "stack"},
   $("i", {class: "ev", style: `flex:${t.evKm}`}), $("i", {class: "ice", style: `flex:${t.seenKm - t.evKm}`}));
-const legend = () => $("div", {class: "legend"},
-  $("span", {}, $("i", {class: "ev"}), "Motor térmico parado"), $("span", {}, $("i", {class: "ice"}), "Motor térmico en marcha"));
+/* Kilometres without engine speed. Adding up 3 s samples is never exact, so a small gap does not count. */
+const unseen = t => t.km - t.seenKm > t.km * .05 ? t.km - t.seenKm : 0;
+const legend = (none = false) => $("div", {class: "legend"},
+  $("span", {}, $("i", {class: "ev"}), "Motor térmico parado"), $("span", {}, $("i", {class: "ice"}), "Motor térmico en marcha"),
+  none && $("span", {}, $("i", {class: "none"}), "Sin datos del motor"));
+const gaps = paths => paths.some(path => path.some(p => p.ev == null));
 
 /* ---- Map: Web Mercator on a canvas; background tiles only if asked for. ---- */
 const tiles = new Map();
 let background = false, agreed = false;
-function mapView(paths, height, onReady) {
+function mapView(paths, height) {
   const canvas = $("canvas", {style: `height:${height}px`}), attr = $("div", {class: "attr"}, $("a", {href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noopener"}, "© OpenStreetMap contributors"));
   const merc = p => [(p.lon + 180) / 360, (1 - Math.asinh(Math.tan(p.lat * Math.PI / 180)) / Math.PI) / 2];
   const lines = paths.map(path => path.map(p => ({...p, m: merc(p)}))).filter(l => l.length);
   const all = lines.flat();
-  let cx, cy, z, marker = null;
+  let cx, cy, z, marker = null, moved = false;  // moved: the user chose the view, so a resize keeps it
   const fit = () => {
     if (!all.length) return;
     const xs = all.map(p => p.m[0]), ys = all.map(p => p.m[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const x0 = least(xs), x1 = most(xs), y0 = least(ys), y1 = most(ys);
     cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
     z = Math.min(17, Math.log2(Math.min((canvas.clientWidth - 60) / Math.max(x1 - x0, 1e-7), (height - 60) / Math.max(y1 - y0, 1e-7)) / 256));
   };
@@ -333,24 +345,42 @@ function mapView(paths, height, onReady) {
       g.globalAlpha = 1;
     }
     g.lineWidth = 4; g.lineCap = g.lineJoin = "round";
-    const colors = [css("--ice"), css("--ev")];
+    const colors = [css("--ice"), css("--ev")], unknown = css("--mut");
     for (const l of lines) for (let i = 1; i < l.length; i++) {
       if (l[i].t - l[i - 1].t > 30) continue;
-      g.strokeStyle = colors[+l[i].ev];
+      g.strokeStyle = l[i].ev == null ? unknown : colors[+l[i].ev];
       g.beginPath(); g.moveTo(...xy(l[i - 1].m)); g.lineTo(...xy(l[i].m)); g.stroke();
     }
     const dot = (m, r, fill) => { g.beginPath(); g.arc(...xy(m), r, 0, 7); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = css("--card"); g.stroke(); };
     if (lines.length === 1) { dot(lines[0][0].m, 6, css("--mut")); dot(lines[0].at(-1).m, 6, css("--ink")); }
     if (marker) dot(marker.m, 8, css("--ink"));
   }
-  const zoom = d => { z = Math.max(3, Math.min(18, z + d)); draw(); };
+  const zoom = d => { moved = true; z = Math.max(3, Math.min(18, z + d)); draw(); };
   let drag = null;
-  canvas.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener("pointerup", () => drag = null);
+  canvas.addEventListener("pointerdown", e => { if (e.pointerType === "touch") return; drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+  for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => drag = null);
+  // Two fingers move and pinch the map around the point between them.
+  let pinch = null;
+  const fingers = e => {
+    const [a, b] = e.touches, r = canvas.getBoundingClientRect();
+    return {x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top, gap: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))};
+  };
+  canvas.addEventListener("touchstart", e => { if (e.touches.length === 2) { e.preventDefault(); pinch = fingers(e); } else pinch = null; }, {passive: false});
+  canvas.addEventListener("touchmove", e => {
+    if (!pinch || e.touches.length !== 2 || !all.length) return;
+    if (e.cancelable) e.preventDefault();
+    const now = fingers(e), w = canvas.clientWidth, before = 256 * 2 ** z;
+    const mx = cx + (pinch.x - w / 2) / before, my = cy + (pinch.y - height / 2) / before;
+    z = Math.max(3, Math.min(18, z + Math.log2(now.gap / pinch.gap)));
+    const after = 256 * 2 ** z;
+    cx = mx - (now.x - w / 2) / after; cy = my - (now.y - height / 2) / after;
+    pinch = now; moved = true; draw();
+  }, {passive: false});
+  for (const type of ["touchend", "touchcancel"]) canvas.addEventListener(type, () => pinch = null);
   canvas.addEventListener("pointermove", e => {
     if (!drag) return;
     const size = 256 * 2 ** z;
-    cx -= (e.clientX - drag[0]) / size; cy -= (e.clientY - drag[1]) / size; drag = [e.clientX, e.clientY]; draw();
+    moved = true; cx -= (e.clientX - drag[0]) / size; cy -= (e.clientY - drag[1]) / size; drag = [e.clientX, e.clientY]; draw();
   });
   // Plain scrolling moves the page; a trackpad pinch (which arrives with ctrlKey) or Cmd + scroll zooms the map.
   canvas.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(-e.deltaY / (e.ctrlKey ? 60 : 250)); }, {passive: false});
@@ -363,9 +393,10 @@ function mapView(paths, height, onReady) {
       draw();
     }}, "Mapa de fondo");
   const bar = $("div", {class: "mapbar"}, toggle, $("button", {onclick: () => zoom(1), "aria-label": "Acercar"}, "+"),
-    $("button", {onclick: () => zoom(-1), "aria-label": "Alejar"}, "−"), $("button", {onclick: () => { fit(); draw(); }}, "Encajar"));
-  requestAnimationFrame(() => { fit(); draw(); onReady?.(); });
-  const node = $("div", {class: "map"}, canvas, bar, attr);
+    $("button", {onclick: () => zoom(-1), "aria-label": "Alejar"}, "−"), $("button", {onclick: () => { moved = false; fit(); draw(); }}, "Encajar"));
+  canvas.repaint = () => { if (!moved) fit(); draw(); };
+  requestAnimationFrame(canvas.repaint);
+  const node = $("div", {}, $("div", {class: "map"}, canvas, bar, attr), $("div", {class: "mut touch"}, "Usa dos dedos para mover y ampliar el mapa."));
   node.mark = t => { marker = t == null ? null : lines[0]?.reduce((p, q) => Math.abs(q.t - t) < Math.abs(p.t - t) ? q : p); draw(); };
   return node;
 }
@@ -377,7 +408,8 @@ function chart(points, {unit = "", from, to, height = 120, color = "--ink", band
   if (!pts.length) return $("div", {class: "mut"}, "Sin datos numéricos");
   from ??= pts[0][0]; to ??= pts.at(-1)[0];
   if (to <= from) to = from + 1;
-  let lo = fit ? Math.min(...pts.map(p => p[1])) : Math.min(0, ...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  const values = pts.map(p => p[1]);
+  let lo = fit ? least(values) : Math.min(0, least(values)), hi = most(values);
   if (hi === lo) hi = lo + 1;
   const left = 44, long = to - from > 86400;
   const x = t => left + (t - from) / (to - from) * (canvas.clientWidth - left - 4), y = v => 6 + (hi - v) / (hi - lo) * (height - 24);
@@ -406,7 +438,9 @@ function chart(points, {unit = "", from, to, height = 120, color = "--ink", band
   if (onZoom) {
     canvas.style.cursor = "crosshair";
     canvas.addEventListener("pointerdown", e => { drag = timeAt(e); canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener("pointerup", e => { const a = drag, b = timeAt(e); drag = null; if (a != null && Math.abs(b - a) > 5) onZoom(Math.min(a, b), Math.max(a, b)); });
+    canvas.addEventListener("pointercancel", () => drag = null);
+    // At least 10 px, so a click that shakes is not taken for a drag, and 5 s, so there is something to see.
+    canvas.addEventListener("pointerup", e => { const a = drag, b = timeAt(e); drag = null; if (a != null && Math.abs(x(b) - x(a)) >= 10 && Math.abs(b - a) > 5) onZoom(Math.min(a, b), Math.max(a, b)); });
   }
   canvas.addEventListener("pointermove", e => {
     const t = timeAt(e);
@@ -418,7 +452,8 @@ function chart(points, {unit = "", from, to, height = 120, color = "--ink", band
     onHover?.(p[0]);
   });
   canvas.addEventListener("pointerleave", () => { tip.style.display = "none"; draw(); onHover?.(null); });
-  requestAnimationFrame(() => draw());
+  canvas.repaint = () => draw();
+  requestAnimationFrame(canvas.repaint);
   return $("div", {class: "chart"}, canvas, tip);
 }
 
@@ -434,11 +469,12 @@ const signals = Object.entries(D).flatMap(([cat, rows]) => {
 /* ---- Alertas ---- */
 const WARNINGS = {oilPressureWarning: "Presión de aceite baja", engineWaterTempWarning: "Temperatura del agua del motor alta",
   hvBatteryLowAlert: "Batería de alta tensión baja", lightingWarningLightsStatus: "Testigos de luces",
-  dieselFilterWaterDetection: "Agua en el filtro de gasóleo (solo diésel)", statusScrUreaLevel: "Nivel de AdBlue (solo diésel)"};
+  dieselFilterWaterDetection: "Agua en el filtro de gasóleo (solo diésel)"};
 const WHEELS = {statusWheelPressureFrontLeft: "Delantera izquierda", statusWheelPressureFrontRight: "Delantera derecha",
   statusWheelPressureRearLeft: "Trasera izquierda", statusWheelPressureRearRight: "Trasera derecha"};
 const SERVICE = {maintenanceOverhaulMilageMinimum: ["Próxima revisión en el taller", "km"], engineOilDrainingRange: ["Próximo cambio de aceite", "km"],
-  maintenanceOilDrainEngineRevolutions: ["Revoluciones desde el último cambio de aceite", ""], oilLevel: ["Nivel de aceite (código del coche)", ""]};
+  maintenanceOilDrainEngineRevolutions: ["Revoluciones desde el último cambio de aceite", ""], oilLevel: ["Nivel de aceite (código del coche)", ""],
+  statusScrUreaLevel: ["Nivel de AdBlue (solo diésel, código del coche)", ""]};
 
 /* The same signal can come in two categories with identical rows: read it from the first one only. */
 const signalSeries = key => { const s = signals.find(x => x.key === key); return s ? series(s.cat, key) : []; };
@@ -497,10 +533,10 @@ function speedCurve() {
     return {from: i * 10, km, share: km ? ev / km * 100 : null};
   });
   if (!bins.length) return {engine: card("Motor parado según la velocidad", $("div", {class: "mut"}, "Sin datos de velocidad y revoluciones")), km: null};
-  const most = Math.max(...bins.map(b => b.km)), FEW = 2;
+  const top = most(bins.map(b => b.km)), FEW = 2;
   const row = (title, height, cls, text) => [$("div", {class: "mut"}, title), $("div", {class: "curve", style: `height:${height + 18}px`},
     bins.map(b => $("div", {title: `${b.from} a ${b.from + 10} km/h: ${fmt(b.share)} % con el motor parado, ${fmt(b.km, 1)} km`},
-      $("small", {}, text(b)), $("i", {class: cls, style: `height:${(cls === "ev" ? (b.share || 0) / 100 : b.km / most) * height}px;opacity:${b.km < FEW ? .35 : 1}`}))))];
+      $("small", {}, text(b)), $("i", {class: cls, style: `height:${(cls === "ev" ? (b.share || 0) / 100 : b.km / top) * height}px;opacity:${b.km < FEW ? .35 : 1}`}))))];
   return {engine: card("Motor parado según la velocidad", legend(),
     $("div", {class: "rows"}, bins.filter(b => b.km >= .5).map(b => $("div", {class: "row speed", style: `opacity:${b.km < FEW ? .4 : 1}`},
       $("span", {}, `${b.from} a ${b.from + 10} km/h`),
@@ -509,7 +545,7 @@ function speedCurve() {
     $("div", {class: "mut", style: "margin-top:12px"}, `Atenuados, los tramos con menos de ${FEW} km: poco fiables. La pendiente y el tráfico también influyen.`)),
   km: card("Km recorridos a cada velocidad",
     $("div", {class: "curve grow"}, bins.map(b => $("div", {title: `${b.from} a ${b.from + 10} km/h: ${fmt(b.km, 1)} km`},
-      $("small", {}, b.km >= .5 ? fmt(b.km) : ""), $("i", {class: "km", style: `height:${b.km / most * 85}%`})))),
+      $("small", {}, b.km >= .5 ? fmt(b.km) : ""), $("i", {class: "km", style: `height:${b.km / top * 85}%`})))),
     $("div", {class: "curve axis"}, bins.map(b => $("div", {}, $("small", {}, String(b.from))))),
     $("div", {class: "mut"}, "km/h, de 10 en 10"))};
 }
@@ -536,8 +572,8 @@ const latest = node => (requestAnimationFrame(() => node.scrollLeft = node.scrol
 function summary() {
   const km = sum(real.map(t => t.km)), evKm = sum(trips.map(t => t.evKm)), seen = sum(trips.map(t => t.seenKm));
   const days = {};
-  for (const t of real) { const d = days[day(t.start)] ||= {ev: 0, ice: 0, km: 0}; d.ev += t.evKm; d.ice += t.seenKm - t.evKm; d.km += t.km; }
-  const top = Math.max(...Object.values(days).map(d => d.ev + d.ice));
+  for (const t of real) { const d = days[day(t.start)] ||= {ev: 0, ice: 0, none: 0, km: 0}; d.ev += t.evKm; d.ice += t.seenKm - t.evKm; d.none += unseen(t); d.km += t.km; }
+  const top = most(Object.values(days).map(d => d.ev + d.ice + d.none));
   const speed = speedCurve();
   return [
     $("div", {class: "tiles"},
@@ -548,14 +584,14 @@ function summary() {
       tile(fmt(odo.at(-1)?.[1]), "km en el cuentakilómetros")),
     $("div", {class: "two even"},
       $("div", {class: "column"},
-      card("Kilómetros por día", legend(), latest($("div", {class: "bars"}, Object.entries(days).map(([name, d]) =>
-        $("div", {class: "bar", title: `${name}: ${fmt(d.km, 1)} km, ${fmt(d.ev, 1)} con el motor parado`},
-          $("small", {}, fmt(d.km)), $("i", {class: "ice", style: `height:${d.ice / top * 140}px`}),
+      card("Kilómetros por día", legend(Object.values(days).some(d => d.none)), latest($("div", {class: "bars"}, Object.entries(days).map(([name, d]) =>
+        $("div", {class: "bar", title: `${name}: ${fmt(d.km, 1)} km, ${d.ev + d.ice ? `${fmt(d.ev, 1)} con el motor parado` : "sin datos del motor"}`},
+          $("small", {}, fmt(d.km)), d.none ? $("i", {class: "none", style: `height:${d.none / top * 140}px`}) : null, $("i", {class: "ice", style: `height:${d.ice / top * 140}px`}),
           $("i", {class: "ev", style: `height:${d.ev / top * 140}px`}), $("small", {}, name)))))),
         speed.km),
       speed.engine),
     odometerCard(),
-    card("Todos tus recorridos", legend(), mapView(trips.map(t => t.path), 460)),
+    card("Todos tus recorridos", legend(gaps(trips.map(t => t.path))), mapView(trips.map(t => t.path), 460)),
   ];
 }
 
@@ -572,8 +608,8 @@ function tripData(from, to) {
     const value = v => typeof v === "number" ? fmt(v, Number.isInteger(v) ? 0 : place ? 5 : 2) : String(v);
     const short = points.length === 1 ? value(points[0][1])
       : !nums.length || place ? `${fmt(points.length)} valores`
-      : Math.min(...nums) === Math.max(...nums) ? `${value(nums[0])} (${fmt(points.length)} valores)`
-      : `de ${value(Math.min(...nums))} a ${value(Math.max(...nums))} (${fmt(points.length)} valores)`;
+      : least(nums) === most(nums) ? `${value(nums[0])} (${fmt(points.length)} valores)`
+      : `de ${value(least(nums))} a ${value(most(nums))} (${fmt(points.length)} valores)`;
     const body = $("div");
     const fill = () => {
       if (body.firstChild) return;
@@ -605,7 +641,7 @@ function tripsView() {
   const detail = $("div", {style: "display:grid;gap:16px;min-width:0"},
     $("div", {class: "tiles"}, tile(fmt(t.km, 1), "km"), tile(mins(t.dur), "duración"), tile(fmt(t.avg), "km/h de media"), tile(fmt(t.max), "km/h de máxima"),
       tile(share(t) == null ? "–" : `${fmt(share(t))} %`, "km con el motor parado"), tile(`${fmt(t.temp)} °C`, "fuera")),
-    card("Recorrido", legend(), map),
+    card("Recorrido", legend(gaps([t.path])), map),
     card("Motor y velocidad",
       $("div", {class: "mut"}, "El fondo azul marca el motor térmico parado. Arrastra sobre una gráfica para ampliar ese tramo."),
       zoomed ? $("button", {style: "margin-top:8px", onclick: () => { zoomed = null; render(); }}, `Ver todo el trayecto (ahora ${clock(from, true)} a ${clock(to, true)})`) : null,
@@ -676,10 +712,7 @@ function render() {
   document.querySelectorAll(".list").forEach(l => l.scrollTop = scroll[1] || 0);
   scrollTo(0, scroll[0]);
 }
-let resizing;
-addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(render, 200); });
 render();
-redraw = render;
 }
 
 /* ---- Reading the files: a zip is opened by hand, so the page needs no library. ---- */
@@ -735,6 +768,8 @@ async function load(files) {
       const cat = name.split("_")[0].replace(/\.json$/, "");
       if (rows.length) data[cat] = (data[cat] || []).concat(rows);
     }
+    // Two exports that overlap bring the same rows twice, and those kilometres would count double.
+    for (const cat in data) data[cat] = [...new Map(data[cat].map(r => [JSON.stringify(Object.entries(r).sort()), r])).values()];
     if (!Object.keys(data).length) throw new Error("No he encontrado datos de un export de Renault en lo que has elegido.");
     history.replaceState(null, "", location.pathname + location.search);  // a newly loaded export opens on Resumen
     app(data);
