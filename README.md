@@ -3,7 +3,7 @@
 Explora los datos de tu coche que Renault te entrega cuando pides tu export (RGPD / EU Data Act).
 Sueltas el zip y ves trayectos, recorridos, revoluciones, velocidad, avisos y todo lo demás.
 
-**[Abrir el visor](https://jesuslg123.github.io/renault-export-viewer/)**
+**[Abrir el visor](https://jesuslg123.github.io/renault-export-viewer/)** (si no tienes tu export, pulsa «Ver un ejemplo»)
 
 ![Captura del visor con datos inventados](docs/captura.png)
 
@@ -28,6 +28,11 @@ Sueltas el zip y ves trayectos, recorridos, revoluciones, velocidad, avisos y to
 
 Probado solo con el export de un Captur híbrido; otro coche puede traer señales distintas. El porcentaje con el motor
 parado es una estimación a partir de las revoluciones. Es un único fichero, `index.html`, sin dependencias.
+
+## Pruebas
+
+`node tests/run.mjs` abre la página en Chrome y la comprueba con un export inventado. Necesita Node 22 y Chrome, nada más.
+GitHub las pasa también con cada cambio. No subas exports reales al repositorio: llevan el bastidor y tus recorridos.
 
 ## Licencia
 

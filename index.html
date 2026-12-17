@@ -24,12 +24,14 @@ button{cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+@media(min-width:701px){.trio{grid-template-columns:repeat(3,1fr)}}
 .tile b{display:block;white-space:nowrap;font-size:24px;font-weight:600;letter-spacing:-.02em}
 .tile span,.mut{color:var(--mut)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start}
 .split{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:820px){.split{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
 .list{max-height:78vh;overflow:auto;padding:8px}
+@media(min-width:821px){.split>.list{position:sticky;top:16px}}
 .item{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px}
 .item[aria-current=true]{background:var(--sel)}
 .item small{display:block;color:var(--mut)}
@@ -56,6 +58,8 @@ canvas{display:block;width:100%;touch-action:pan-y}
 .column>:last-child{flex:1;display:flex;flex-direction:column}
 .chart{position:relative;margin-top:6px}
 .tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;display:none;z-index:2}
+.bubble{white-space:normal;max-width:calc(100vw - 16px);z-index:6}
+[data-tip]:focus-visible,canvas:focus-visible{outline:2px solid var(--ev);outline-offset:2px}
 .map{position:relative}
 .map canvas{touch-action:pan-x pan-y;border-radius:10px;background:var(--bg);cursor:grab}
 .mapbar{position:absolute;right:8px;top:8px;display:flex;gap:6px}
@@ -67,7 +71,11 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--mut);font-weight:500}
 details{border-bottom:1px solid var(--line);padding:7px 0}
-summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+summary{cursor:pointer;display:flex;gap:2px 12px;justify-content:space-between;flex-wrap:wrap;position:relative;padding-left:16px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";position:absolute;left:0;color:var(--mut)}
+details[open]>summary::before{content:"▾"}
+.card>h2+p{margin-top:0}.card>p:last-child{margin-bottom:0}.card>.warn:last-child,.card>details:last-child{border-bottom:0;padding-bottom:0}
 .scroll{max-height:300px;overflow:auto}
 .banner{font-size:18px}
 .banner p{font-size:14px;margin:6px 0 0}
@@ -75,12 +83,15 @@ summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;flex-
 .warn details{grid-column:1/-1;border:0}
 .state{display:inline-flex;gap:8px;align-items:center}
 .state b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px;flex:none}
-.good b{background:#0a7d33}.bad b{background:#c4261d}
+.good b{background:#0a7d33}.bad b{background:#c4261d}.past b{background:#9a5b00}
+.mark{position:relative;display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:99px;font-size:11px;font-weight:700;line-height:1;background:#9a5b00;color:#fff}
+.mark.on{background:#c4261d}
 .drop{display:grid;gap:10px;justify-items:center;text-align:center;padding:40px 16px;border:2px dashed var(--mut);cursor:pointer;font-size:16px}
 .drop:hover,.drop.over{border-color:var(--ev);background:var(--sel)}
 .drop:focus-within{outline:2px solid var(--ev);outline-offset:2px}
 .drop svg{color:var(--ev)}
 .cta{background:var(--ev);color:#fff;font-weight:600;border-radius:10px;padding:10px 24px}
+.try{margin:0;text-align:center}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .privacy{border:2px solid #0a7d33}
 .privacy h2{font-size:18px}
@@ -93,11 +104,15 @@ summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;flex-
 #themeMenu button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;white-space:nowrap;padding:9px 12px}
 #themeMenu button[aria-checked=true]{background:var(--sel);font-weight:600}
 #nav{display:flex;gap:16px;align-items:center}
+.tabs{display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.tabs button{border:0;background:none;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink)}
 #nav .again{background:none;border:1px dashed var(--mut);color:var(--mut);border-radius:99px}
 #nav .again:hover{color:var(--ink);border-color:var(--ink)}
 .badge{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;background:var(--card)}
 footer{text-align:center;padding:0 16px 24px;font-size:12px}
 footer a{color:inherit}
+.dates>:last-child{min-height:34px;display:flex;align-items:center}
 .dates{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .curve{display:flex;gap:2px;align-items:flex-end;margin:4px 0 10px}
 .curve>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
@@ -109,25 +124,31 @@ footer a{color:inherit}
 .howto ol{margin:0;padding-left:20px;display:grid;gap:6px}
 .howto a{color:var(--ev)}
 .howto p{margin:12px 0 0;font-size:12px}
-.range{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:34px}
+.range{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:34px;margin-top:-6px}
 @media(max-width:700px){
   header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title theme" "badge again" "tabs tabs";gap:10px;padding:12px 12px 0}
   h1{grid-area:title;margin:0;align-self:center;font-size:18px}
-  #theme{grid-area:theme}
+  #theme{grid-area:theme;justify-self:end}
   .badge{grid-area:badge;justify-self:start;align-self:center}
   #nav{display:contents}
   #nav .again{grid-area:again;justify-self:end;font-size:12px;padding:4px 12px}
-  .tabs{grid-area:tabs;display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;overflow-x:auto}
-  .tabs button{flex:1 0 auto;border:0;background:none;padding:9px 8px;font-size:13px}
-  .tabs button[aria-pressed=true]{background:var(--ink)}
+  .tabs{grid-area:tabs;overflow-x:auto}
+  .tabs button{flex:1 0 auto;padding:9px 6px;font-size:13px}
+  .mark{margin-left:4px}
+  .legend{font-size:12px;gap:4px 12px}
+  .wide{display:none}
+  .dates{display:grid;grid-template-columns:1fr 1fr}
+  .dates label{display:grid;gap:4px}
+  .dates input{width:100%;min-width:0}
+  .dates>:last-child{grid-column:1/-1;justify-self:start}
   main{padding:12px 12px 32px;gap:12px}
   .card{padding:12px}
   .tiles{gap:8px}
   .split>.list{max-height:38vh}
   .mapbar{flex-wrap:wrap;justify-content:flex-end}
-  .row.speed{grid-template-columns:96px 1fr 72px;font-size:13px}
+  .row.speed{grid-template-columns:100px 1fr 36px;font-size:13px}
 }
-td.v{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+td.v{font-family:ui-monospace,Menlo,monospace;font-size:12px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -152,6 +173,7 @@ td.v{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-al
     <input type="file" id="file" class="sr" accept=".zip,.json" multiple>
     <span id="status" role="status"></span>
   </label>
+  <p class="try">¿Aún no tienes tu export? <button type="button" id="example">Ver un ejemplo con datos inventados</button></p>
   <section class="card howto">
     <h2>¿Cómo pido mi export a Renault?</h2>
     <ol>
@@ -250,6 +272,29 @@ const list = v => typeof v === "string" && v.startsWith("[") ? JSON.parse(v) : [
 const ts = r => Date.parse(r.vehicleCollectionTime) / 1000;
 const step = trg => +(/Periodic(\d+)Second/.exec(trg || "") || [0, 0])[1];
 
+/* A bar says its figures on hover, tap or keyboard focus: a plain title would never show on a phone. */
+const says = text => ({"data-tip": text, tabindex: 0, role: "img", "aria-label": text});
+const bubble = $("div", {class: "tip bubble", "aria-hidden": true});
+document.body.append(bubble);
+let pointed = null;
+function point(target) {
+  pointed = target?.closest?.("[data-tip]");
+  bubble.style.display = pointed ? "block" : "none";
+  if (!pointed) return;
+  bubble.textContent = pointed.dataset.tip;
+  const r = pointed.getBoundingClientRect(), w = bubble.offsetWidth, h = bubble.offsetHeight;
+  bubble.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+  bubble.style.top = scrollY + (r.top > h + 6 ? r.top - h - 6 : r.bottom + 6) + "px";
+}
+for (const type of ["pointerover", "click", "focusin"]) addEventListener(type, e => point(e.target));
+addEventListener("focusout", () => point(null));
+addEventListener("scroll", e => e.target !== document && pointed && point(pointed), true);
+
+let invented = false;  // the example is open, which the header says at all times
+const showBadge = () => document.getElementById("badge").textContent = background ? "Mapa de fondo activo: OpenStreetMap ve las zonas que miras"
+  : invented ? "Ejemplo: datos inventados" : "🔒 Todo en tu dispositivo";
+let background = false, agreed = false;
+
 function app(D) {
 /* One sample per value, sorted by time. A batch is stamped with the time of its last sample. */
 const cache = {};
@@ -306,19 +351,20 @@ const gaps = paths => paths.some(path => path.some(p => p.ev == null));
 
 /* ---- Map: Web Mercator on a canvas; background tiles only if asked for. ---- */
 const tiles = new Map();
-let background = false, agreed = false;
 function mapView(paths, height) {
   const canvas = $("canvas", {style: `height:${height}px`}), attr = $("div", {class: "attr"}, $("a", {href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noopener"}, "© OpenStreetMap contributors"));
   const merc = p => [(p.lon + 180) / 360, (1 - Math.asinh(Math.tan(p.lat * Math.PI / 180)) / Math.PI) / 2];
   const lines = paths.map(path => path.map(p => ({...p, m: merc(p)}))).filter(l => l.length);
   const all = lines.flat();
   let cx, cy, z, marker = null, moved = false;  // moved: the user chose the view, so a resize keeps it
+  const BAR = 40;  // height the buttons take at the top
   const fit = () => {
     if (!all.length) return;
     const xs = all.map(p => p.m[0]), ys = all.map(p => p.m[1]);
     const x0 = least(xs), x1 = most(xs), y0 = least(ys), y1 = most(ys);
     cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
-    z = Math.min(17, Math.log2(Math.min((canvas.clientWidth - 60) / Math.max(x1 - x0, 1e-7), (height - 60) / Math.max(y1 - y0, 1e-7)) / 256));
+    z = Math.min(17, Math.log2(Math.min((canvas.clientWidth - 60) / Math.max(x1 - x0, 1e-7), (height - 60 - BAR) / Math.max(y1 - y0, 1e-7)) / 256));
+    cy -= BAR / 2 / (256 * 2 ** z);
   };
   function draw() {
     const w = canvas.clientWidth, h = height, k = devicePixelRatio || 1;
@@ -389,7 +435,7 @@ function mapView(paths, height) {
       if (location.protocol === "file:") return alert("OpenStreetMap no sirve mapas a una página abierta desde un fichero. Funciona cuando está publicada en una web.");
       if (!background && !agreed && !(agreed = confirm("Para dibujar las calles se descargan imágenes de OpenStreetMap, que verá tu dirección IP y qué zonas miras. Tus ficheros no se envían. ¿Activar el mapa de fondo?"))) return;
       background = !background; toggle.setAttribute("aria-pressed", background);
-      document.getElementById("badge").textContent = background ? "Mapa de fondo activo: OpenStreetMap ve las zonas que miras" : "🔒 Todo en tu dispositivo";
+      showBadge();
       draw();
     }}, "Mapa de fondo");
   const bar = $("div", {class: "mapbar"}, toggle, $("button", {onclick: () => zoom(1), "aria-label": "Acercar"}, "+"),
@@ -402,14 +448,15 @@ function mapView(paths, height) {
 }
 
 /* ---- Line chart over time with a crosshair. ---- */
-function chart(points, {unit = "", from, to, height = 120, color = "--ink", band, onHover, gap = 30, digits = 0, dots = false, onZoom, fit = false} = {}) {
-  const canvas = $("canvas", {style: `height:${height}px`}), tip = $("div", {class: "tip"});
+function chart(points, {unit = "", from, to, height = 120, color = "--ink", band, onHover, gap = 30, digits = 0, dots = false, onZoom, fit = false, label = ""} = {}) {
+  const canvas = $("canvas", {style: `height:${height}px`, tabindex: 0, role: "img"}), tip = $("div", {class: "tip", "aria-live": "polite"});
   const pts = points.filter(p => typeof p[1] === "number");
   if (!pts.length) return $("div", {class: "mut"}, "Sin datos numéricos");
   from ??= pts[0][0]; to ??= pts.at(-1)[0];
   if (to <= from) to = from + 1;
   const values = pts.map(p => p[1]);
   let lo = fit ? least(values) : Math.min(0, least(values)), hi = most(values);
+  canvas.setAttribute("aria-label", `${label || "Gráfica"}: de ${fmt(least(values), digits)} a ${fmt(hi, digits)} ${unit}. Usa las flechas para recorrer los valores.`);
   if (hi === lo) hi = lo + 1;
   const left = 44, long = to - from > 86400;
   const x = t => left + (t - from) / (to - from) * (canvas.clientWidth - left - 4), y = v => 6 + (hi - v) / (hi - lo) * (height - 24);
@@ -421,8 +468,9 @@ function chart(points, {unit = "", from, to, height = 120, color = "--ink", band
     g.scale(k, k); g.font = "11px sans-serif";
     if (band) { g.fillStyle = css("--ev"); g.globalAlpha = .14; for (const [a, b] of band) g.fillRect(x(a), 6, Math.max(1, x(b) - x(a)), height - 24); g.globalAlpha = 1; }
     g.strokeStyle = css("--line"); g.fillStyle = css("--mut"); g.lineWidth = 1;
-    for (const v of [lo, (lo + hi) / 2, hi]) { g.beginPath(); g.moveTo(left, y(v)); g.lineTo(w, y(v)); g.stroke(); g.fillText(fmt(v, Math.abs(hi - lo) < 5 ? 1 : 0), 0, y(v) + 4); }
-    for (let i = 0; i <= 4; i++) { const t = from + (to - from) * i / 4; g.textAlign = i === 0 ? "left" : i === 4 ? "right" : "center"; g.fillText(long ? day(t) : clock(t), x(t), height - 2); }
+    for (const v of [lo, (lo + hi) / 2, hi]) { g.beginPath(); g.moveTo(left, y(v)); g.lineTo(w, y(v)); g.stroke(); g.fillText(fmt(v, hi - lo < 5 && [lo, (lo + hi) / 2, hi].some(n => n % 1) ? 1 : 0), 0, y(v) + 4); }
+    const ticks = Math.max(1, Math.min(4, Math.floor((w - left) / (long ? 85 : 50))));
+    for (let i = 0; i <= ticks; i++) { const t = from + (to - from) * i / ticks; g.textAlign = i === 0 ? "left" : i === ticks ? "right" : "center"; g.fillText(long ? day(t) : clock(t), x(t), height - 2); }
     g.textAlign = "left";
     g.save(); g.beginPath(); g.rect(left, 0, w - left, height - 18); g.clip();
     g.strokeStyle = g.fillStyle = css(color); g.lineWidth = 2; g.lineJoin = "round"; g.beginPath();
@@ -442,16 +490,31 @@ function chart(points, {unit = "", from, to, height = 120, color = "--ink", band
     // At least 10 px, so a click that shakes is not taken for a drag, and 5 s, so there is something to see.
     canvas.addEventListener("pointerup", e => { const a = drag, b = timeAt(e); drag = null; if (a != null && Math.abs(x(b) - x(a)) >= 10 && Math.abs(b - a) > 5) onZoom(Math.min(a, b), Math.max(a, b)); });
   }
-  canvas.addEventListener("pointermove", e => {
-    const t = timeAt(e);
-    const i = lower(pts, t), p = [pts[i - 1], pts[i]].filter(Boolean).reduce((a, b) => Math.abs(a[0] - t) <= Math.abs(b[0] - t) ? a : b);
-    draw(drag != null ? t : p[0]);
+  let at = -1;  // the point being read
+  const show = (i, cursor) => {
+    const p = pts[at = i];
+    draw(cursor ?? p[0]);
     tip.textContent = `${long ? day(p[0]) + " " : ""}${clock(p[0], true)} · ${fmt(p[1], digits)} ${unit}`;
     tip.style.display = "block";
-    tip.style.left = Math.min(x(p[0]) + 8, canvas.clientWidth - tip.offsetWidth) + "px";
+    tip.style.left = Math.max(0, Math.min(x(p[0]) + 8, canvas.clientWidth - tip.offsetWidth)) + "px";
     onHover?.(p[0]);
+  };
+  const hide = () => { at = -1; tip.style.display = "none"; draw(); onHover?.(null); };
+  const follow = e => {
+    const t = timeAt(e), i = lower(pts, t);
+    show(!pts[i] || pts[i - 1] && t - pts[i - 1][0] <= pts[i][0] - t ? i - 1 : i, drag != null ? t : null);
+  };
+  for (const type of ["pointerdown", "pointermove"]) canvas.addEventListener(type, follow);
+  canvas.addEventListener("pointercancel", hide);
+  canvas.addEventListener("pointerleave", e => e.pointerType === "touch" || hide());  // a tapped value stays until you tap elsewhere
+  canvas.addEventListener("blur", hide);
+  canvas.addEventListener("keydown", e => {
+    const first = lower(pts, from), last = lower(pts, to + 1e-3) - 1, jump = Math.max(1, Math.round((last - first) / 100));
+    const i = {ArrowLeft: at < 0 ? last : at - jump, ArrowRight: at < 0 ? first : at + jump, Home: first, End: last}[e.key];
+    if (i == null || last < first) return;
+    e.preventDefault();
+    show(Math.max(first, Math.min(last, i)));
   });
-  canvas.addEventListener("pointerleave", () => { tip.style.display = "none"; draw(); onHover?.(null); });
   canvas.repaint = () => draw();
   requestAnimationFrame(canvas.repaint);
   return $("div", {class: "chart"}, canvas, tip);
@@ -468,8 +531,10 @@ const signals = Object.entries(D).flatMap(([cat, rows]) => {
 });
 /* ---- Alertas ---- */
 const WARNINGS = {oilPressureWarning: "Presión de aceite baja", engineWaterTempWarning: "Temperatura del agua del motor alta",
-  hvBatteryLowAlert: "Batería de alta tensión baja", lightingWarningLightsStatus: "Testigos de luces",
+  hvBatteryLowAlert: "Batería de alta tensión baja",
   dieselFilterWaterDetection: "Agua en el filtro de gasóleo (solo diésel)"};
+// Renault files it under equipment, next to the headlights: most likely the hazard lights, which the driver turns on.
+const NOT_WARNINGS = ["lightingWarningLightsStatus"];
 const WHEELS = {statusWheelPressureFrontLeft: "Delantera izquierda", statusWheelPressureFrontRight: "Delantera derecha",
   statusWheelPressureRearLeft: "Trasera izquierda", statusWheelPressureRearRight: "Trasera derecha"};
 const SERVICE = {maintenanceOverhaulMilageMinimum: ["Próxima revisión en el taller", "km"], engineOilDrainingRange: ["Próximo cambio de aceite", "km"],
@@ -483,25 +548,33 @@ const when = t => `${day(t)} ${clock(t)}`;
 /* One entry per warning the export holds. Any value other than 0 counts as raised. Names that look like a warning
    are picked up too, so a later export with a new one still shows it here. */
 function warnings() {
-  const keys = [...new Set([...Object.keys(WARNINGS), ...signals.map(s => s.key).filter(k => /warning|alert|detection/i.test(k))])];
+  const keys = [...new Set([...Object.keys(WARNINGS), ...signals.map(s => s.key).filter(k => /warning|alert|detection/i.test(k) && !NOT_WARNINGS.includes(k))])];
   return keys.map(key => {
     const points = signalSeries(key);
     return {key, name: WARNINGS[key] || key, points, raised: points.filter(p => p[1] !== 0 && p[1] !== "0" && p[1] !== "")};
   });
 }
 
+const isOn = w => w.points.length > 0 && w.points.at(-1)[1] != 0;
+function alertMark() {
+  const all = warnings(), on = all.filter(isOn).length, past = all.filter(w => w.raised.length).length;
+  return on ? $("span", {class: "mark on", title: on === 1 ? "1 alerta activa" : `${on} alertas activas`}, String(on), $("span", {class: "sr"}, on === 1 ? " activa" : " activas"))
+    : past ? $("span", {class: "mark", title: "Saltó alguna, pero ya no está activa"}, "!", $("span", {class: "sr"}, " saltó alguna, ya no está activa")) : null;
+}
+
 function alertsView() {
-  const all = warnings(), present = all.filter(w => w.points.length), active = present.filter(w => w.points.at(-1)[1] != 0);
+  const all = warnings(), present = all.filter(w => w.points.length), active = present.filter(isOn);
   const raised = present.filter(w => w.raised.length);
-  const state = (ok, text) => $("span", {class: `state ${ok ? "good" : "bad"}`}, $("b", {}, ok ? "✓" : "!"), text);
+  const state = (kind, text) => $("span", {class: `state ${kind}`}, $("b", {}, kind === "good" ? "✓" : "!"), text);
+  const kind = (on, raised) => on ? "bad" : raised ? "past" : "good";
   const times = w => w.raised.length ? $("details", {}, $("summary", {}, $("span", {class: "mut"}, w.raised.length === 1 ? "Ver la lectura con aviso" : `Ver las ${w.raised.length} lecturas con aviso`)),
     $("div", {class: "scroll"}, $("table", {}, w.raised.map(p => $("tr", {}, $("td", {}, when(p[0])), $("td", {class: "v"}, String(p[1])),
       $("td", {class: "mut"}, String(p[2] || "").replace("trg", ""))))))) : null;
-  const rows = present.map(w => {
-    const last = w.points.at(-1), now = last[1] != 0;
+  const rows = [...present].sort((a, b) => isOn(b) - isOn(a) || !!b.raised.length - !!a.raised.length).map(w => {
+    const last = w.points.at(-1), now = isOn(w);
     return $("div", {class: "warn"},
       $("div", {}, $("strong", {}, w.name), $("div", {class: "mut"}, `${fmt(w.points.length)} lecturas · última el ${when(last[0])}`)),
-      state(!w.raised.length, now ? "Activa" : w.raised.length ? "Saltó y ya no está" : "Sin aviso"), times(w));
+      state(kind(now, w.raised.length), now ? "Activa" : w.raised.length ? "Saltó y ya no está" : "Sin aviso"), times(w));
   });
   const missing = [...all.filter(w => !w.points.length).map(w => w.name),
     ...(Object.keys(WHEELS).some(k => signalSeries(k).length) ? [] : ["Presión de los neumáticos"])];
@@ -515,7 +588,7 @@ function alertsView() {
   }).filter(Boolean);
   const range = present.flatMap(w => [w.points[0][0], w.points.at(-1)[0]]);
   return [
-    $("section", {class: "card banner"}, state(!raised.length, !present.length ? "Sin datos de avisos"
+    $("section", {class: "card banner"}, state(kind(active.length, raised.length || !present.length), !present.length ? "Sin datos de avisos"
       : active.length ? `Tienes ${active.length} ${active.length === 1 ? "alerta activa" : "alertas activas"}: ${active.map(w => w.name).join(", ")}`
       : raised.length ? `No hay alertas activas, pero saltó: ${raised.map(w => w.name).join(", ")}` : "No tienes alertas ni ha saltado ninguna"),
       present.length ? $("p", {class: "mut"}, `Según el export, del ${day(Math.min(...range))} al ${day(Math.max(...range))}. No es el estado del coche ahora mismo.`) : null),
@@ -534,17 +607,14 @@ function speedCurve() {
   });
   if (!bins.length) return {engine: card("Motor parado según la velocidad", $("div", {class: "mut"}, "Sin datos de velocidad y revoluciones")), km: null};
   const top = most(bins.map(b => b.km)), FEW = 2;
-  const row = (title, height, cls, text) => [$("div", {class: "mut"}, title), $("div", {class: "curve", style: `height:${height + 18}px`},
-    bins.map(b => $("div", {title: `${b.from} a ${b.from + 10} km/h: ${fmt(b.share)} % con el motor parado, ${fmt(b.km, 1)} km`},
-      $("small", {}, text(b)), $("i", {class: cls, style: `height:${(cls === "ev" ? (b.share || 0) / 100 : b.km / top) * height}px;opacity:${b.km < FEW ? .35 : 1}`}))))];
   return {engine: card("Motor parado según la velocidad", legend(),
-    $("div", {class: "rows"}, bins.filter(b => b.km >= .5).map(b => $("div", {class: "row speed", style: `opacity:${b.km < FEW ? .4 : 1}`},
+    $("div", {class: "rows"}, bins.filter(b => b.km >= .5).map(b => $("div", {class: "row speed", style: `opacity:${b.km < FEW ? .4 : 1}`, ...says(`${b.from} a ${b.from + 10} km/h: ${fmt(b.share)} % con el motor parado, de ${fmt(b.km, 1)} km`)},
       $("span", {}, `${b.from} a ${b.from + 10} km/h`),
       $("div", {class: "stack"}, $("i", {class: "ev", style: `flex:${b.share}`}), $("i", {class: "ice", style: `flex:${100 - b.share}`})),
-      $("span", {class: "mut"}, `${fmt(b.share)} % parado`)))),
+      $("span", {class: "mut"}, `${fmt(b.share)} %`, $("span", {class: "wide"}, " parado"))))),
     $("div", {class: "mut", style: "margin-top:12px"}, `Atenuados, los tramos con menos de ${FEW} km: poco fiables. La pendiente y el tráfico también influyen.`)),
   km: card("Km recorridos a cada velocidad",
-    $("div", {class: "curve grow"}, bins.map(b => $("div", {title: `${b.from} a ${b.from + 10} km/h: ${fmt(b.km, 1)} km`},
+    $("div", {class: "curve grow"}, bins.map(b => $("div", says(`${b.from} a ${b.from + 10} km/h: ${fmt(b.km, 1)} km`),
       $("small", {}, b.km >= .5 ? fmt(b.km) : ""), $("i", {class: "km", style: `height:${b.km / top * 85}%`})))),
     $("div", {class: "curve axis"}, bins.map(b => $("div", {}, $("small", {}, String(b.from))))),
     $("div", {class: "mut"}, "km/h, de 10 en 10"))};
@@ -552,7 +622,7 @@ function speedCurve() {
 
 /* ---- Resumen ---- */
 let odoRange = null;
-/* Odometer with a range to drag over. Zoomed in, the scale fits the range instead of starting at zero. */
+/* Odometer with a range to drag over. The scale fits the readings: from zero, a car with 60.000 km draws a flat line. */
 function odometerCard() {
   const [from, to] = odoRange || [];
   const inside = odoRange ? between(odo, from, to) : odo;
@@ -564,7 +634,7 @@ function odometerCard() {
     $("div", {class: "range"}, odoRange
       ? [$("span", {}, `Del ${when(from)} al ${when(to)}: ${fmt(driven, 1)} km`), $("button", {onclick: () => { odoRange = null; render(); }}, "Ver todo")]
       : $("span", {class: "mut"}, "Arrastra sobre la gráfica para ver un tramo.")),
-    chart(points, {unit: "km", gap: 1e9, color: "--ev", height: 150, digits: 1, fit: !!odoRange, from, to,
+    chart(points, {label: "Cuentakilómetros", unit: "km", gap: 1e9, color: "--ev", height: 150, digits: 1, fit: true, from, to,
       onZoom: (a, b) => { odoRange = [a, b]; render(); }}));
 }
 
@@ -585,7 +655,7 @@ function summary() {
     $("div", {class: "two even"},
       $("div", {class: "column"},
       card("Kilómetros por día", legend(Object.values(days).some(d => d.none)), latest($("div", {class: "bars"}, Object.entries(days).map(([name, d]) =>
-        $("div", {class: "bar", title: `${name}: ${fmt(d.km, 1)} km, ${d.ev + d.ice ? `${fmt(d.ev, 1)} con el motor parado` : "sin datos del motor"}`},
+        $("div", {class: "bar", ...says(`${name}: ${fmt(d.km, 1)} km, ${d.ev + d.ice ? `${fmt(d.ev, 1)} con el motor parado` : "sin datos del motor"}`)},
           $("small", {}, fmt(d.km)), d.none ? $("i", {class: "none", style: `height:${d.none / top * 140}px`}) : null, $("i", {class: "ice", style: `height:${d.ice / top * 140}px`}),
           $("i", {class: "ev", style: `height:${d.ev / top * 140}px`}), $("small", {}, name)))))),
         speed.km),
@@ -636,10 +706,10 @@ function tripsView() {
   const map = mapView([t.path], 280), [from, to] = zoomed || [t.start, t.end];
   const off = [];
   for (const [at, v] of t.rpm) if (v === 0) off.length && at - off.at(-1)[1] <= 2 ? off.at(-1)[1] = at : off.push([at, at]);
-  const line = (title, pts, o) => [$("h2", {style: "margin:14px 0 0"}, title), chart(pts, {from, to, onHover: map.mark, onZoom: (a, b) => { zoomed = [a, b]; render(); }, ...o})];
+  const line = (title, pts, o) => [$("h2", {style: "margin:14px 0 0"}, title), chart(pts, {from, to, label: title, onHover: map.mark, onZoom: (a, b) => { zoomed = [a, b]; render(); }, ...o})];
   const win = (cat, key) => between(series(cat, key), t.start - 5, t.end + 5);
   const detail = $("div", {style: "display:grid;gap:16px;min-width:0"},
-    $("div", {class: "tiles"}, tile(fmt(t.km, 1), "km"), tile(mins(t.dur), "duración"), tile(fmt(t.avg), "km/h de media"), tile(fmt(t.max), "km/h de máxima"),
+    $("div", {class: "tiles trio"}, tile(fmt(t.km, 1), "km"), tile(mins(t.dur), "duración"), tile(fmt(t.avg), "km/h de media"), tile(fmt(t.max), "km/h de máxima"),
       tile(share(t) == null ? "–" : `${fmt(share(t))} %`, "km con el motor parado"), tile(`${fmt(t.temp)} °C`, "fuera")),
     card("Recorrido", legend(gaps([t.path])), map),
     card("Motor y velocidad",
@@ -668,7 +738,7 @@ function explorer() {
   const dates = $("div", {class: "card dates"},
     pick("Desde", dateFrom || first, v => { dateFrom = v; if (dateTo && v > dateTo) dateTo = v; }),
     pick("Hasta", dateTo || last, v => { dateTo = v; if (dateFrom && v && v < dateFrom) dateFrom = v; }),
-    $("button", {"aria-pressed": !dateFrom && !dateTo, onclick: () => { dateFrom = dateTo = ""; page = 0; render(); }}, "Todo el periodo"));
+    dateFrom || dateTo ? $("button", {onclick: () => { dateFrom = dateTo = ""; page = 0; render(); }}, "Ver todo el periodo") : $("span", {class: "mut"}, "Todo el periodo"));
   const count = s => D[s.cat].filter(r => s.key in r && inDates(ts(r))).length;
   const lines = $("div");
   const fill = () => {
@@ -689,11 +759,11 @@ function explorer() {
   return [dates, $("div", {class: "split"}, $("div", {class: "card list"}, search, lines),
     $("div", {style: "display:grid;gap:16px;min-width:0"},
       card(key, $("p", {class: "mut"}, about(key)), $("button", {onclick: csv}, "Descargar CSV")),
-      place ? null : card("En el tiempo", points.length ? chart(points, {height: 220, color: "--ev", gap: 600, digits: 2}) : $("div", {class: "mut"}, "Sin registros en esas fechas")),
+      place ? null : card("En el tiempo", points.length ? chart(points, {label: key, height: 220, color: "--ev", gap: 600, digits: 2}) : $("div", {class: "mut"}, "Sin registros en esas fechas")),
       card(`Registros (${fmt(rows.length)})`, $("table", {},
-        $("tr", {}, $("th", {}, "Hora"), $("th", {}, "Valor"), $("th", {}, "Disparador")),
+        $("tr", {}, $("th", {}, "Hora"), $("th", {}, "Valor"), $("th", {class: "wide"}, "Disparador")),
         rows.slice(page * SIZE, (page + 1) * SIZE).map(r => $("tr", {},
-          $("td", {}, `${day(ts(r))} ${clock(ts(r), true)}`), $("td", {class: "v"}, String(r[key])), $("td", {class: "mut"}, (r.triggerOrContext || "").replace("trg", ""))))),
+          $("td", {}, `${day(ts(r))} ${clock(ts(r), true)}`), $("td", {class: "v"}, String(r[key]).replaceAll(/,(?=\S)/g, ", ")), $("td", {class: "mut wide"}, (r.triggerOrContext || "").replace("trg", ""))))),
         $("p", {}, $("button", {onclick: () => { page = Math.max(0, page - 1); render(); }}, "Anterior"), ` ${page + 1} de ${pages} `,
           $("button", {onclick: () => { page = Math.min(pages - 1, page + 1); render(); }}, "Siguiente")))))];
 }
@@ -702,17 +772,61 @@ const views = {Resumen: summary, Alertas: alertsView, Trayectos: tripsView, "Tod
 let view = decodeURIComponent(location.hash.slice(1)) in views ? decodeURIComponent(location.hash.slice(1)) : "Resumen";
 function render() {
   const scroll = [scrollY, ...[...document.querySelectorAll(".list")].map(l => l.scrollTop)];
-  document.getElementById("nav").replaceChildren($("div", {class: "tabs"}, Object.keys(views).map(n => $("button", {"aria-pressed": n === view, onclick: () => { view = location.hash = n; render(); }}, n === "Alertas" && warnings().some(w => w.raised.length) ? "Alertas ⚠" : n))),
+  document.getElementById("nav").replaceChildren($("div", {class: "tabs"}, Object.keys(views).map(n => $("button", {"aria-pressed": n === view, onclick: () => { view = location.hash = n; render(); }}, n, n === "Alertas" ? alertMark() : null))),
     $("button", {class: "again", onclick: () => {
-      if (!confirm("Se descartarán los datos que tienes cargados. No se guardan, así que para volver a verlos tendrás que cargar el fichero otra vez. ¿Cargar otro?")) return;
+      if (!invented && !confirm("Se descartarán los datos que tienes cargados. No se guardan, así que para volver a verlos tendrás que cargar el fichero otra vez. ¿Cargar otro?")) return;
       history.replaceState(null, "", location.pathname + location.search);
       location.reload();
-    }}, "↻ Cargar otro"));
+    }}, invented ? "↑ Cargar el mío" : "↻ Cargar otro"));
   document.getElementById("main").replaceChildren(...views[view]());
   document.querySelectorAll(".list").forEach(l => l.scrollTop = scroll[1] || 0);
   scrollTo(0, scroll[0]);
 }
 render();
+}
+
+/* ---- An invented export, in Renault's format: to try the page without one, and for the tests. ---- */
+function example() {
+  let seed = 7;
+  const random = (a, b) => { seed = (seed * 16807) % 2147483647; return a + seed / 2147483647 * (b - a); };
+  const D = {trip: [], confort: [], "extended-driving": [], "extended-location": [], "vehicle-state-and-warning": []};
+  let odometer = 1200;
+  for (const [date, hour, minutes] of [[2, 8, 22], [2, 18, 31], [3, 8, 19], [4, 9, 48], [5, 18, 27], [6, 11, 75], [6, 19, 66], [7, 12, 35]]) {
+    const t0 = Date.UTC(2025, 2, date, hour, 5), end = minutes * 60;
+    const add = (cat, s, trigger, values) => D[cat].push({vehicleCollectionTime: new Date(t0 + s * 1000).toISOString(), triggerOrContext: `trg${trigger}`, ...values});
+    const text = a => JSON.stringify(a);
+    let km = 0, lat = 40.4168, lon = -3.7038, heading = random(0, 6.28), cabin = 12;
+    const state = {oilPressureWarning: "0", engineWaterTempWarning: "0"};
+    add("trip", 0, "StartOfJourney", {statusDistanceTotalizer: odometer.toFixed(1), externalTempValue: "16"});
+    add("vehicle-state-and-warning", 0, "StartOfJourney", state);
+    for (let s = 15; s <= end; s += 15) {  // the car sends 15 s at a time, stamped with the last sample
+      const b = {v: [], gear: [], lat: [], lon: [], head: [], rpm: [], brake: [], wheel: []};
+      for (let i = 4; i >= 0; i--) {
+        const at = s - i * 3, f = at / end, k = at / 3;
+        const v = Math.max(0, (20 + 85 * Math.sin(Math.PI * Math.min(f, 1)) ** .7) * (1 + .18 * Math.sin(k / 9)) + random(-4, 4));
+        const off = Math.sin(k / 11 + date) + (v - 60) / 55 < .2, turn = random(-.09, .09);
+        for (let j = 0; j < 3; j++) {
+          b.rpm.push(off ? 0 : Math.round(1100 + v * 14 + random(-80, 80)));
+          b.brake.push(Math.cos(k / 9) < -.8 ? Math.round(random(4, 18)) : 0);
+          b.wheel.push(Math.round(turn * 400));
+        }
+        heading += turn; km += v * 3 / 3600;
+        lat += v * 3 / 3600 / 111 * Math.cos(heading); lon += v * 3 / 3600 / 85 * Math.sin(heading);
+        b.v.push(+v.toFixed(1)); b.gear.push(4); b.lat.push(+lat.toFixed(6)); b.lon.push(+lon.toFixed(6));
+        b.head.push(Math.round((heading * 180 / Math.PI % 360 + 360) % 360));
+      }
+      add("extended-driving", s, "Periodic3Seconds", {speedValue: text(b.v), gearBoxAutoLeverPosition: text(b.gear)});
+      add("extended-driving", s, "Periodic1Second", {engineRpm: text(b.rpm), brakePressure: text(b.brake), vehicleSteeringAngle: text(b.wheel)});
+      add("extended-location", s, "Periodic3Seconds", {locationLatitude: text(b.lat), locationLongitude: text(b.lon), locationHeading: text(b.head)});
+      if (s % 120 === 0) add("trip", s, "Periodic120Seconds", {externalTempValue: text([Math.round(15.5 + 2 * Math.sin(s / 900))]), statusDistanceTotalizer: text([+(odometer + km).toFixed(1)])});
+      if (s % 120 === 0) add("confort", s, "Periodic120Seconds", {hvacTemperatureCabinCurrentValue: text([cabin = Math.min(21, cabin + 2)])});
+    }
+    odometer += km;
+    add("trip", end, "ContextJourney", {durationTrip: String(end), tripDistance: km.toFixed(2), averageTripSpeedKmh: (km / end * 3600).toFixed(1), avgExternalTemp: "16"});
+    add("trip", end, "EndOfJourney", {statusDistanceTotalizer: odometer.toFixed(1), externalTempValue: "16"});
+    add("vehicle-state-and-warning", end, "EndOfJourney", {...state, maintenanceOverhaulMilageMinimum: String(Math.round(30000 - odometer)), engineOilDrainingRange: String(Math.round(30000 - odometer))});
+  }
+  return D;
 }
 
 /* ---- Reading the files: a zip is opened by hand, so the page needs no library. ---- */
@@ -777,6 +891,13 @@ async function load(files) {
     status.textContent = e.message;
   }
 }
+document.getElementById("example").addEventListener("click", () => {
+  invented = true;
+  showBadge();
+  history.replaceState(null, "", location.pathname + location.search);
+  app(example());
+  scrollTo(0, 0);
+});
 const drop = document.getElementById("drop"), input = document.getElementById("file");
 input.addEventListener("change", () => input.files.length && load([...input.files]));
 for (const type of ["dragover", "drop"]) addEventListener(type, e => e.preventDefault());
